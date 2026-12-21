@@ -10,6 +10,7 @@ import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorites/frequency_container.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorites/profile_details_section.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorites/profile_uploader_section.dart';
+import 'package:vivapro/features/contacts/presentation/widgets/favorites/tag_section.dart';
 import 'package:vivapro/components/show_flushbar_custom.dart';
 
 enum FavoriteScrollSection { frequency, priority }
@@ -60,6 +61,7 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
             checkupWeekdays: widget.favoriteContact!.checkupWeekdays,
             checkupMonthDays: widget.favoriteContact!.checkupMonthDays,
             createdAt: widget.favoriteContact!.createdAt,
+            tag: widget.favoriteContact!.tag,
           );
         } else {
           favoritesProvider.initialize(); // Reset to defaults for new favorites
@@ -124,11 +126,15 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
           callFrequency: favoritesProvider.callFrequency,
           contactDetails: widget.contact,
           priority: favoritesProvider.callPriority,
+          // Not editable here: carry over so saving an edit doesn't reset them.
+          inAppUserId: widget.favoriteContact?.inAppUserId,
+          lastInteractionAt: widget.favoriteContact?.lastInteractionAt,
           createdAt: widget.favoriteContact?.createdAt ?? DateTime.now(),
           updatedAt: DateTime.now(),
           profilePhotoUrl: favoritesProvider.profilePhotoUrl,
           checkupWeekdays: favoritesProvider.checkupWeekdays,
           checkupMonthDays: favoritesProvider.checkupMonthDays,
+          tag: favoritesProvider.tag,
         ),
       );
 
@@ -216,6 +222,8 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
                   ProfileUploaderSection(),
                   const SizedBox(height: 35),
                   ProfileDetailsSection(nameController: _nameController, phoneController: _phoneController),
+                  const SizedBox(height: 25),
+                  const TagSection(),
                   const SizedBox(height: 25),
                   FrequencyContainer(
                     frequencyKey: _frequencyKey,

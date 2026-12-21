@@ -69,8 +69,14 @@ const FavoriteContactSchema = CollectionSchema(
       name: r'profilePhotoUrl',
       type: IsarType.string,
     ),
-    r'updatedAt': PropertySchema(
+    r'tag': PropertySchema(
       id: 10,
+      name: r'tag',
+      type: IsarType.string,
+      enumMap: _FavoriteContacttagEnumValueMap,
+    ),
+    r'updatedAt': PropertySchema(
+      id: 11,
       name: r'updatedAt',
       type: IsarType.dateTime,
     )
@@ -137,6 +143,12 @@ int _favoriteContactEstimateSize(
       bytesCount += 3 + value.length * 3;
     }
   }
+  {
+    final value = object.tag;
+    if (value != null) {
+      bytesCount += 3 + value.name.length * 3;
+    }
+  }
   return bytesCount;
 }
 
@@ -156,7 +168,8 @@ void _favoriteContactSerialize(
   writer.writeDateTime(offsets[7], object.lastInteractionAt);
   writer.writeString(offsets[8], object.priority.name);
   writer.writeString(offsets[9], object.profilePhotoUrl);
-  writer.writeDateTime(offsets[10], object.updatedAt);
+  writer.writeString(offsets[10], object.tag?.name);
+  writer.writeDateTime(offsets[11], object.updatedAt);
 }
 
 FavoriteContact _favoriteContactDeserialize(
@@ -181,7 +194,8 @@ FavoriteContact _favoriteContactDeserialize(
             reader.readStringOrNull(offsets[8])] ??
         CallPriority.high,
     profilePhotoUrl: reader.readStringOrNull(offsets[9]),
-    updatedAt: reader.readDateTimeOrNull(offsets[10]),
+    tag: _FavoriteContacttagValueEnumMap[reader.readStringOrNull(offsets[10])],
+    updatedAt: reader.readDateTimeOrNull(offsets[11]),
   );
   return object;
 }
@@ -218,6 +232,9 @@ P _favoriteContactDeserializeProp<P>(
     case 9:
       return (reader.readStringOrNull(offset)) as P;
     case 10:
+      return (_FavoriteContacttagValueEnumMap[reader.readStringOrNull(offset)])
+          as P;
+    case 11:
       return (reader.readDateTimeOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -247,6 +264,18 @@ const _FavoriteContactpriorityValueEnumMap = {
   r'high': CallPriority.high,
   r'medium': CallPriority.medium,
   r'low': CallPriority.low,
+};
+const _FavoriteContacttagEnumValueMap = {
+  r'family': r'family',
+  r'friends': r'friends',
+  r'work': r'work',
+  r'other': r'other',
+};
+const _FavoriteContacttagValueEnumMap = {
+  r'family': ContactTags.family,
+  r'friends': ContactTags.friends,
+  r'work': ContactTags.work,
+  r'other': ContactTags.other,
 };
 
 Id _favoriteContactGetId(FavoriteContact object) {
@@ -1827,6 +1856,160 @@ extension FavoriteContactQueryFilter
   }
 
   QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'tag',
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'tag',
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagEqualTo(
+    ContactTags? value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'tag',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagGreaterThan(
+    ContactTags? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'tag',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagLessThan(
+    ContactTags? value, {
+    bool include = false,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'tag',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagBetween(
+    ContactTags? lower,
+    ContactTags? upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'tag',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagStartsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.startsWith(
+        property: r'tag',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagEndsWith(
+    String value, {
+    bool caseSensitive = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.endsWith(
+        property: r'tag',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagContains(String value, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.contains(
+        property: r'tag',
+        value: value,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagMatches(String pattern, {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.matches(
+        property: r'tag',
+        wildcard: pattern,
+        caseSensitive: caseSensitive,
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'tag',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      tagIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        property: r'tag',
+        value: '',
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
       updatedAtIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -2019,6 +2202,18 @@ extension FavoriteContactQuerySortBy
     });
   }
 
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterSortBy> sortByTag() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tag', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterSortBy> sortByTagDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tag', Sort.desc);
+    });
+  }
+
   QueryBuilder<FavoriteContact, FavoriteContact, QAfterSortBy>
       sortByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
@@ -2159,6 +2354,18 @@ extension FavoriteContactQuerySortThenBy
     });
   }
 
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterSortBy> thenByTag() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tag', Sort.asc);
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterSortBy> thenByTagDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'tag', Sort.desc);
+    });
+  }
+
   QueryBuilder<FavoriteContact, FavoriteContact, QAfterSortBy>
       thenByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
@@ -2249,6 +2456,13 @@ extension FavoriteContactQueryWhereDistinct
     });
   }
 
+  QueryBuilder<FavoriteContact, FavoriteContact, QDistinct> distinctByTag(
+      {bool caseSensitive = true}) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'tag', caseSensitive: caseSensitive);
+    });
+  }
+
   QueryBuilder<FavoriteContact, FavoriteContact, QDistinct>
       distinctByUpdatedAt() {
     return QueryBuilder.apply(this, (query) {
@@ -2331,6 +2545,12 @@ extension FavoriteContactQueryProperty
       profilePhotoUrlProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'profilePhotoUrl');
+    });
+  }
+
+  QueryBuilder<FavoriteContact, ContactTags?, QQueryOperations> tagProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'tag');
     });
   }
 

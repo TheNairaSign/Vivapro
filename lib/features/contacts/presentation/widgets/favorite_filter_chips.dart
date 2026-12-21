@@ -13,7 +13,7 @@ class FilterChips extends ConsumerWidget {
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
-        children: ['All', 'Daily', 'Weekly', 'Monthly', 'Custom'].map((e) => Padding(
+        children: favoriteFilters.map((e) => Padding(
             padding: const EdgeInsets.only(right: 10),
             child: FilterChip(
               label: Text(e),

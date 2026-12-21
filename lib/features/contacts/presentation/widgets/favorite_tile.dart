@@ -85,7 +85,10 @@ class FavoriteTile extends ConsumerWidget {
                       ),
                       const SizedBox(width: 4),
                       Text(
-                        frequency.name.capitalize(),
+                        [
+                          frequency.name.capitalize(),
+                          if (favoriteContact.tag != null) favoriteContact.tag!.name.capitalize(),
+                        ].join(' · '),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                           color: freqencyColor,
                           fontWeight: FontWeight.w900,

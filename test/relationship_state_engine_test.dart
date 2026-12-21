@@ -13,10 +13,11 @@ FavoriteContact contact({
   DateTime? createdAt,
   List<int>? weekdays,
   List<int>? monthDays,
+  CallPriority priority = CallPriority.high,
 }) {
   return FavoriteContact(
     id: 'c1',
-    priority: CallPriority.values.first,
+    priority: priority,
     callFrequency: frequency,
     lastInteractionAt: lastInteractionAt,
     createdAt: createdAt,
@@ -188,5 +189,20 @@ void main() {
     final never = contact(frequency: CallFrequency.daily);
     final onTrack = contact(frequency: CallFrequency.daily, lastInteractionAt: now);
     expect(RelationshipStateEngine.sortByCallPriority([onTrack, never, overdue]), [overdue, never, onTrack]);
+  });
+
+  test('user priority breaks ties within a state but never outranks urgency', () {
+    FavoriteContact daily(CallPriority p, int daysAgo) => contact(
+          frequency: CallFrequency.daily,
+          lastInteractionAt: now.subtract(Duration(days: daysAgo)),
+          priority: p,
+        );
+    final lowLongOverdue = daily(CallPriority.low, 9);
+    final highOverdue = daily(CallPriority.high, 2);
+    final highOnTrack = daily(CallPriority.high, 0);
+    expect(
+      RelationshipStateEngine.sortByCallPriority([highOnTrack, lowLongOverdue, highOverdue]),
+      [highOverdue, lowLongOverdue, highOnTrack],
+    );
   });
 }

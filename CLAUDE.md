@@ -25,6 +25,8 @@ Isar models (`@collection` classes with a `part '*.g.dart'`) need code generatio
 dart run build_runner build --delete-conflicting-outputs
 ```
 
+The build ends in `[SEVERE] Failed` even when it worked: the old `isar_generator` can't parse dot shorthands (e.g. `.center`) in some widget files. That's harmless as long as no *model* file is listed; check the `.g.dart` diff. Don't use dot shorthands in model files.
+
 Models requiring generation: `FavoriteContact`, `ScheduleCall`, `ActivityLog`, `UserProfile`, `CalendarEvent` (see registration in [lib/main.dart](lib/main.dart)).
 
 ## Architecture
@@ -54,7 +56,7 @@ Top-level, non-feature screens (splash, onboarding, home, statistics, bottom nav
 
 `FavoriteContact` hand-writes `copyWith`, `toMap`/`fromMap` and `toJson`/`fromJson` alongside its Isar fields — when adding a field, update all of them (and regenerate), or it will silently drop out of copies and backups.
 
-Features: `contacts` (favorites — the core entity), `schedule_call`, `events` (device calendar integration), `activity` (activity log/history), `in_app_notifications`, `messaging` (in-app chat — separate from favorites/contacts), `call_reminder`, `backup`, `profile`.
+Features: `contacts` (favorites — the core entity), `schedule_call`, `events` (device calendar integration), `activity` (activity log/history), `in_app_notifications`, `messaging` (in-app chat — placeholder repositories with no backend, and no screen navigates to it; don't link to it as is), `call_reminder`, `backup`, `profile`.
 
 ### The relationship engine (core domain logic)
 
@@ -67,7 +69,7 @@ Pipeline: **Isar (`FavoriteContact`) → `RelationshipStateEngine` → `InsightG
   It also generates human-readable insight strings and sorts contacts by call priority. Older docs (PRIORITY_SYSTEM.md, RELATIONSHIP_LOGIC_FLOW.md) describe only the rolling-window model.
 - [lib/core/services/insight_generator.dart](lib/core/services/insight_generator.dart) — watches the favorites stream, re-runs the engine on every change, filters out `onTrack` contacts, sorts by urgency, and caps output at the top 3 (`insightsStreamProvider`).
 - [lib/core/services/interaction_tracker.dart](lib/core/services/interaction_tracker.dart) — the single place that records a call: updates `lastInteractionAt` on the `FavoriteContact` in Isar. Any "Call" action (favorite tile, contact details, notification tap) should go through this so the reactive Isar-backed streams update the UI everywhere at once.
-- Priority is two-layered: `FavoriteContact.priority` (`CallPriority` — user-assigned, mostly metadata today) vs. the engine's computed `RelationshipState` (drives urgency/ordering). See [PRIORITY_SYSTEM.md](PRIORITY_SYSTEM.md) and [RELATIONSHIP_LOGIC_FLOW.md](RELATIONSHIP_LOGIC_FLOW.md) for full detail on health-score math and UI color thresholds.
+- Priority is two-layered: `FavoriteContact.priority` (`CallPriority`, user-assigned) vs. the engine's computed `RelationshipState`. State always sorts first; user priority breaks ties in `sortByCallPriority` and insights, and pins high-priority contacts to the top of the favorites list (`visibleFavorites`). See [PRIORITY_SYSTEM.md](PRIORITY_SYSTEM.md) and [RELATIONSHIP_LOGIC_FLOW.md](RELATIONSHIP_LOGIC_FLOW.md) for full detail on health-score math and UI color thresholds.
 
 ### Notifications & scheduling
 
@@ -81,7 +83,7 @@ Pipeline: **Isar (`FavoriteContact`) → `RelationshipStateEngine` → `InsightG
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) describes an earlier Firebase/Firestore + `AuthChecker`/sign-in design. **The current codebase has no Firebase dependency and no auth flow** — it's fully local (Isar), no account required. Treat that file's data-flow descriptions (insights, interaction tracking, notification handling) as still broadly accurate, but its persistence/auth claims as stale. `firebase.json` and `firestore.rules` at the repo root are leftovers from that design; nothing in `lib/` uses them.
 - `README.md` is the default Flutter template and has no project-specific information.
-- Test coverage is limited to the relationship engine and check-up reminder grouping; there are no widget or integration tests.
+- Test coverage is limited to the relationship engine, check-up reminder grouping and favorite tags/filtering; there are no widget or integration tests.
 - [DRIVE.md](DRIVE.md) and [BACKUP.md](BACKUP.md) are prescriptive design specs (near-duplicates) for the backup feature, not confirmed-implemented documentation. The backup currently covers only favorites and scheduled calls (not activity logs, calendar events or the profile) — cross-check against `lib/features/backup/` and `lib/core/services/google_drive_service.dart` before assuming a described behavior exists.
 - `.agent/rules/code-style.md` contains standing project conventions. Follow these when writing or editing code here:
   - Feature-first; no business logic in widgets; repositories return `Either<Failure, T>`.

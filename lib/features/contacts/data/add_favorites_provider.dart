@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:vivapro/core/enums/call_frequency.dart';
+import 'package:vivapro/core/enums/contact_tags.dart';
 import 'package:vivapro/core/enums/priority.dart';
 
 class AddFavoritesProvider extends ChangeNotifier {
@@ -8,6 +9,9 @@ class AddFavoritesProvider extends ChangeNotifier {
 
   CallPriority _callPriority = CallPriority.medium;
   CallPriority get callPriority => _callPriority;
+
+  ContactTags? _tag;
+  ContactTags? get tag => _tag;
 
   String? _profilePhotoUrl;
   String? get profilePhotoUrl => _profilePhotoUrl;
@@ -22,6 +26,12 @@ class AddFavoritesProvider extends ChangeNotifier {
 
   void updateCallPriority(CallPriority priority) {
     _callPriority = priority;
+    notifyListeners();
+  }
+
+  /// Selects [tag], or clears it when it is already selected.
+  void toggleTag(ContactTags tag) {
+    _tag = _tag == tag ? null : tag;
     notifyListeners();
   }
 
@@ -70,10 +80,12 @@ class AddFavoritesProvider extends ChangeNotifier {
     List<int>? checkupWeekdays,
     List<int>? checkupMonthDays,
     DateTime? createdAt,
+    ContactTags? tag,
   }) {
     _callFrequency = frequency ?? CallFrequency.daily;
     _callPriority = priority ?? CallPriority.medium;
     _profilePhotoUrl = photoUrl;
+    _tag = tag;
 
     // Legacy favorites saved before this feature have no stored days: default
     // from when the contact was originally favorited, not "today", so editing

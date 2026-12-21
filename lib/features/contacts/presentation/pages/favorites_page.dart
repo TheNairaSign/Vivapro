@@ -83,10 +83,7 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
                   );
                 }
                 final selectedFilter = ref.watch(favoriteFilterProvider);
-                final favorites = (snapshot.data ?? []).where((f) {
-                  if (selectedFilter == 'All') return true;
-                  return f.callFrequency.name.toLowerCase() == selectedFilter.toLowerCase();
-                }).toList();
+                final favorites = visibleFavorites(snapshot.data ?? [], selectedFilter);
                 
                 if (favorites.isEmpty) {
                   return Center(

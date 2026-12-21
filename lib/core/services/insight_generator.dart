@@ -60,8 +60,12 @@ class InsightGenerator {
       }
     }
 
-    // Sort by priority and limit to top 3
-    insights.sort((a, b) => _comparePriority(a.priority, b.priority));
+    // Sort by urgency, then user-assigned priority, and limit to top 3
+    insights.sort((a, b) {
+      final byUrgency = _comparePriority(a.priority, b.priority);
+      if (byUrgency != 0) return byUrgency;
+      return a.contact.priority.index.compareTo(b.contact.priority.index);
+    });
     return insights.take(3).toList();
   }
 

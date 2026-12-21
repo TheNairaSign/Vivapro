@@ -312,7 +312,8 @@ class RelationshipStateEngine {
   }
   
   /// Sort contacts by priority for "People to Call Today"
-  /// Priority order: Overdue (by days) > Never Contacted > Approaching Overdue
+  /// Priority order: Overdue > Never Contacted > Approaching Overdue, then the
+  /// user-assigned [CallPriority], then longest since last contact.
   static List<FavoriteContact> sortByCallPriority(List<FavoriteContact> contacts) {
     final sorted = List<FavoriteContact>.from(contacts);
     
@@ -328,7 +329,11 @@ class RelationshipStateEngine {
         return statePriorityA.compareTo(statePriorityB);
       }
       
-      // Within same state, sort by days since last interaction (descending)
+      // Within the same state, the user-assigned priority decides (high first)
+      final byUserPriority = a.priority.index.compareTo(b.priority.index);
+      if (byUserPriority != 0) return byUserPriority;
+
+      // Then by days since last interaction (descending)
       final daysA = getDaysSinceLastInteraction(a) ?? 999999;
       final daysB = getDaysSinceLastInteraction(b) ?? 999999;
       

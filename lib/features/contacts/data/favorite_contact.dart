@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:isar/isar.dart';
 import 'package:vivapro/core/enums/call_frequency.dart';
+import 'package:vivapro/core/enums/contact_tags.dart';
 import 'package:vivapro/core/enums/priority.dart';
 
 part 'favorite_contact.g.dart';
@@ -40,6 +41,10 @@ class FavoriteContact {
   /// Used by [CallFrequency.monthly] and, optionally, [CallFrequency.custom].
   final List<int>? checkupMonthDays;
 
+  /// Which circle this contact belongs to; null when the user hasn't chosen.
+  @Enumerated(EnumType.name)
+  final ContactTags? tag;
+
   @ignore
   late final Contact contactDetails;
 
@@ -56,6 +61,7 @@ class FavoriteContact {
     this.profilePhotoUrl,
     this.checkupWeekdays,
     this.checkupMonthDays,
+    this.tag,
   }) : contactDetails = Contact.fromJson(jsonDecode(contactDetailsJson));
 
   /// Factory constructor to create a FavoriteContact from a Contact object
@@ -72,6 +78,7 @@ class FavoriteContact {
     String? profilePhotoUrl,
     List<int>? checkupWeekdays,
     List<int>? checkupMonthDays,
+    ContactTags? tag,
   }) {
     return FavoriteContact(
       isarId: isarId,
@@ -86,6 +93,7 @@ class FavoriteContact {
       profilePhotoUrl: profilePhotoUrl,
       checkupWeekdays: checkupWeekdays,
       checkupMonthDays: checkupMonthDays,
+      tag: tag,
     );
   }
 
@@ -102,6 +110,7 @@ class FavoriteContact {
       'profilePhotoUrl': profilePhotoUrl,
       'checkupWeekdays': checkupWeekdays,
       'checkupMonthDays': checkupMonthDays,
+      'tag': tag?.name,
     };
   }
 
@@ -132,6 +141,7 @@ class FavoriteContact {
       profilePhotoUrl: map['profilePhotoUrl'],
       checkupWeekdays: (map['checkupWeekdays'] as List?)?.cast<int>(),
       checkupMonthDays: (map['checkupMonthDays'] as List?)?.cast<int>(),
+      tag: ContactTags.values.asNameMap()[map['tag']],
     );
   }
 
@@ -148,6 +158,7 @@ class FavoriteContact {
     String? profilePhotoUrl,
     List<int>? checkupWeekdays,
     List<int>? checkupMonthDays,
+    ContactTags? tag,
   }) {
     return FavoriteContact(
       isarId: isarId ?? this.isarId,
@@ -162,6 +173,7 @@ class FavoriteContact {
       profilePhotoUrl: profilePhotoUrl ?? this.profilePhotoUrl,
       checkupWeekdays: checkupWeekdays ?? this.checkupWeekdays,
       checkupMonthDays: checkupMonthDays ?? this.checkupMonthDays,
+      tag: tag ?? this.tag,
     );
   }
 
@@ -178,6 +190,7 @@ class FavoriteContact {
       'profilePhotoUrl': profilePhotoUrl,
       'checkupWeekdays': checkupWeekdays,
       'checkupMonthDays': checkupMonthDays,
+      'tag': tag?.name,
     };
   }
 
@@ -200,6 +213,7 @@ class FavoriteContact {
       profilePhotoUrl: json['profilePhotoUrl'],
       checkupWeekdays: (json['checkupWeekdays'] as List?)?.cast<int>(),
       checkupMonthDays: (json['checkupMonthDays'] as List?)?.cast<int>(),
+      tag: ContactTags.values.asNameMap()[json['tag']],
     );
   }
 }
