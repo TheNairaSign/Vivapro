@@ -57,12 +57,11 @@ class _BackupSettingsSectionState extends ConsumerState<BackupSettingsSection> {
       listener: (context, state) {
         if (state is BackupSuccess) {
           showFlushbarCustom(context, 'Backup Success', state.message, color: Colors.green);
-          _updateLastBackupTime();
+          _loadBackupSettings(); // BackupWorker records the time
         } else if (state is BackupFailure) {
           showFlushbarCustom(context, 'Backup Failed', state.error, color: theme.colorScheme.error);
         } else if (state is RestoreBackupSuccess) {
           showFlushbarCustom(context, 'Restore Success', state.message, color: Colors.blue);
-          _updateLastBackupTime();
         } else if (state is RestoreBackupFailure) {
           showFlushbarCustom(context, 'Restore Failed', state.error, color: theme.colorScheme.error);
         }
@@ -71,14 +70,6 @@ class _BackupSettingsSectionState extends ConsumerState<BackupSettingsSection> {
     );
   }
 
-  Future<void> _updateLastBackupTime() async {
-    final now = DateTime.now();
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('lastBackupTime', now.toIso8601String());
-    setState(() {
-      _lastBackupTime = now;
-    });
-  }
 
   Widget _buildBody(BuildContext context, bool isBackupEnabled) {
     final theme = Theme.of(context);

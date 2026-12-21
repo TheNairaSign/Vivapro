@@ -8,6 +8,17 @@ class BackupBloc extends Bloc<BackupEvent, BackupState> {
   BackupBloc({required this.backupWorker}) : super(BackupInitial()) {
     on<InitiateBackupEvent>(onBackupEvent);
     on<RestoreBackupEvent>(onRestoreEvent);
+    on<AutoBackupEvent>(onAutoBackupEvent);
+  }
+
+  Future<void> onAutoBackupEvent(AutoBackupEvent event, Emitter<BackupState> emit) async {
+    final result = await backupWorker.autoBackup();
+    result.fold(
+      (l) => emit(BackupFailure(l.message)),
+      (message) {
+        if (message != null) emit(BackupSuccess(message));
+      },
+    );
   }
 
   Future<void> onBackupEvent(BackupEvent event, Emitter<BackupState> emit) async {

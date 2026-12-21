@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:vivapro/core/enums/call_frequency.dart';
 import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 
@@ -28,6 +29,10 @@ extension RelationshipStateData on RelationshipState {
 /// Core engine that calculates relationship states for favorite contacts
 /// This is the heart of the favorites-driven system
 class RelationshipStateEngine {
+  /// Source of "now" for every calculation. Tests replace it to pin the date.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   /// Days a weekday-anchored checkup (weekly/custom) stays "overdue" after being
   /// missed before it rolls over to its next scheduled occurrence.
   static const int _weeklyGraceDays = 2;
@@ -57,7 +62,7 @@ class RelationshipStateEngine {
       return _calculateAnchoredState(contact);
     }
 
-    final now = DateTime.now();
+    final now = clock();
     final daysSinceLastInteraction = now.difference(lastInteraction).inDays;
     final targetDays = _getTargetDaysForFrequency(contact.callFrequency);
 
@@ -80,7 +85,7 @@ class RelationshipStateEngine {
     final lastInteraction = contact.lastInteractionAt;
     if (lastInteraction == null) return RelationshipState.neverContacted;
 
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(clock());
     final occurrences = _buildOccurrences(contact, today);
     if (occurrences.isEmpty) return RelationshipState.onTrack;
 
@@ -88,7 +93,7 @@ class RelationshipStateEngine {
     occurrences.sort((a, b) => b.mostRecent.compareTo(a.mostRecent));
     final due = occurrences.first;
     final nextDate = occurrences.map((o) => o.next).reduce((a, b) => a.isBefore(b) ? a : b);
-    final daysUntilNext = nextDate.difference(today).inDays;
+    final daysUntilNext = _daysBetween(today, nextDate);
 
     final calledSinceDue = !lastInteraction.isBefore(due.mostRecent);
     if (calledSinceDue) {
@@ -97,7 +102,7 @@ class RelationshipStateEngine {
           : RelationshipState.onTrack;
     }
 
-    final daysSinceDue = today.difference(due.mostRecent).inDays;
+    final daysSinceDue = _daysBetween(due.mostRecent, today);
     if (daysSinceDue <= due.graceDays) {
       return RelationshipState.overdue;
     }
@@ -114,7 +119,7 @@ class RelationshipStateEngine {
   /// Best available "creation-like" anchor for a contact, used both as the
   /// legacy default checkup day and as the fallback when computing occurrences.
   static DateTime _anchorDate(FavoriteContact contact) {
-    return contact.createdAt ?? contact.updatedAt ?? DateTime.now();
+    return contact.createdAt ?? contact.updatedAt ?? clock();
   }
 
   /// Effective weekday(s) to check up on: the contact's saved selection, or a
@@ -132,6 +137,11 @@ class RelationshipStateEngine {
     if (stored != null && stored.isNotEmpty) return stored;
     return [_anchorDate(contact).day];
   }
+
+  /// The weekdays and days of the month this contact is checked up on (both
+  /// empty for the rolling-window frequencies, daily and yearly).
+  static (List<int> weekdays, List<int> monthDays) checkupDays(FavoriteContact contact) =>
+      _activeDaySets(contact);
 
   /// Which weekday/month-day sets actually govern this contact's schedule.
   static (List<int> weekdays, List<int> monthDays) _activeDaySets(FavoriteContact contact) {
@@ -172,15 +182,24 @@ class RelationshipStateEngine {
     ];
   }
 
+  // Day arithmetic goes through the DateTime constructor (which normalizes
+  // overflowing days) rather than Duration, so a daylight-saving change can't
+  // shift a date to 23:00 the day before.
   static DateTime _mostRecentWeekdayOccurrence(int weekday, DateTime today) {
     final diff = (today.weekday - weekday) % 7;
-    return today.subtract(Duration(days: diff));
+    return DateTime(today.year, today.month, today.day - diff);
   }
 
   static DateTime _nextWeekdayOccurrence(int weekday, DateTime today) {
     final diff = (weekday - today.weekday) % 7;
-    return today.add(Duration(days: diff == 0 ? 7 : diff));
+    return DateTime(today.year, today.month, today.day + (diff == 0 ? 7 : diff));
   }
+
+  /// Whole calendar days from [from] to [to], unaffected by daylight saving.
+  static int _daysBetween(DateTime from, DateTime to) =>
+      DateTime.utc(to.year, to.month, to.day)
+          .difference(DateTime.utc(from.year, from.month, from.day))
+          .inDays;
 
   /// Clamps a day-of-month (e.g. 31) to the last real day of that month (e.g. 30 in April).
   static DateTime _clampedMonthDate(int year, int month, int day) {
@@ -201,7 +220,7 @@ class RelationshipStateEngine {
   }
 
   static DateTime _anchoredNextCallDate(FavoriteContact contact) {
-    final today = _dateOnly(DateTime.now());
+    final today = _dateOnly(clock());
     final occurrences = _buildOccurrences(contact, today);
     if (occurrences.isEmpty) return today;
 
@@ -210,14 +229,18 @@ class RelationshipStateEngine {
     final lastInteraction = contact.lastInteractionAt;
     final calledSinceDue = lastInteraction != null && !lastInteraction.isBefore(due.mostRecent);
 
-    if (!calledSinceDue) return due.mostRecent;
+    final stillInGrace = _daysBetween(due.mostRecent, today) <= due.graceDays;
+
+    // Missed and still within grace: the missed date is what's due. Past grace
+    // it has rolled over (matching calculateState), so the next date is.
+    if (!calledSinceDue && stillInGrace) return due.mostRecent;
     return occurrences.map((o) => o.next).reduce((a, b) => a.isBefore(b) ? a : b);
   }
   
   /// Get days since last interaction (or null if never contacted)
   static int? getDaysSinceLastInteraction(FavoriteContact contact) {
     if (contact.lastInteractionAt == null) return null;
-    return DateTime.now().difference(contact.lastInteractionAt!).inDays;
+    return clock().difference(contact.lastInteractionAt!).inDays;
   }
   
   /// Get days until overdue (negative if already overdue)
@@ -226,11 +249,11 @@ class RelationshipStateEngine {
     if (lastInteraction == null) return 0; // Already overdue if never contacted
 
     if (_isAnchoredFrequency(contact.callFrequency)) {
-      final today = _dateOnly(DateTime.now());
-      return _anchoredNextCallDate(contact).difference(today).inDays;
+      final today = _dateOnly(clock());
+      return _daysBetween(today, _anchoredNextCallDate(contact));
     }
 
-    final daysSinceLastInteraction = DateTime.now().difference(lastInteraction).inDays;
+    final daysSinceLastInteraction = clock().difference(lastInteraction).inDays;
     final targetDays = _getTargetDaysForFrequency(contact.callFrequency);
 
     return targetDays - daysSinceLastInteraction;
@@ -335,7 +358,7 @@ class RelationshipStateEngine {
     }
 
     // If never contacted, it's due since creation or now
-    final lastInteraction = contact.lastInteractionAt ?? contact.createdAt ?? DateTime.now();
+    final lastInteraction = contact.lastInteractionAt ?? contact.createdAt ?? clock();
     final targetDays = _getTargetDaysForFrequency(contact.callFrequency);
 
     return lastInteraction.add(Duration(days: targetDays));

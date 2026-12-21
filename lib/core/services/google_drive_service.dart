@@ -7,6 +7,12 @@ import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/schedule_call/data/schedule_call.dart';
 import 'package:isar/isar.dart';
 
+/// Thrown when there is no Google account to back up to or restore from.
+class DriveNotSignedInException implements Exception {
+  @override
+  String toString() => 'Not signed in to Google Drive';
+}
+
 class GoogleDriveBackupService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: [drive.DriveApi.driveAppdataScope],
@@ -20,14 +26,22 @@ class GoogleDriveBackupService {
     return await _googleSignIn.signIn();
   }
 
-  Future<void> backup() async {
-    final account = await _googleSignIn.signIn();
-    if (account == null) return;
+  /// Returns an authenticated Drive client. When [interactive] is false only a
+  /// silent sign-in is attempted, so automatic backups never show sign-in UI.
+  Future<drive.DriveApi> _driveApi({required bool interactive}) async {
+    final account = interactive
+        ? await _googleSignIn.signIn()
+        : await _googleSignIn.signInSilently();
+    if (account == null) throw DriveNotSignedInException();
 
     final client = await _googleSignIn.authenticatedClient();
-    if (client == null) return;
+    if (client == null) throw DriveNotSignedInException();
 
-    final driveApi = drive.DriveApi(client);
+    return drive.DriveApi(client);
+  }
+
+  Future<void> backup({bool interactive = true}) async {
+    final driveApi = await _driveApi(interactive: interactive);
 
     // 1. Collect data
     final favorites = await isar.favoriteContacts.where().findAll();
@@ -78,14 +92,10 @@ class GoogleDriveBackupService {
     }
   }
 
-  Future<void> restore() async {
-    final account = await _googleSignIn.signIn();
-    if (account == null) return;
-
-    final client = await _googleSignIn.authenticatedClient();
-    if (client == null) return;
-
-    final driveApi = drive.DriveApi(client);
+  /// Replaces local favorites and schedules with the Drive backup and returns
+  /// the restored schedules (so callers can re-book their reminders).
+  Future<List<ScheduleCall>> restore() async {
+    final driveApi = await _driveApi(interactive: true);
 
     final fileList = await driveApi.files.list(
       spaces: 'appDataFolder',
@@ -99,7 +109,7 @@ class GoogleDriveBackupService {
     final fileId = fileList.files!.first.id!;
     final media = await driveApi.files.get(
       fileId,
-      downloadOptions: drive.DownloadOptions.metadata,
+      downloadOptions: drive.DownloadOptions.fullMedia,
     ) as drive.Media;
 
     final List<int> dataBytes = [];
@@ -111,20 +121,21 @@ class GoogleDriveBackupService {
     final jsonString = utf8.decode(decompressedBytes);
     final backupData = jsonDecode(jsonString);
 
+    // Parse everything before touching the local DB, so a malformed backup
+    // fails without wiping local data.
+    final List favoritesJson = backupData['favorites'];
+    final List schedulesJson = backupData['schedules'];
+    final favorites = favoritesJson.map((f) => FavoriteContact.fromJson(f)).toList();
+    final schedules = schedulesJson.map((s) => ScheduleCall.fromJson(s)).toList();
+
     // 4. Rehydrate Local DB
     await isar.writeTxn(() async {
       await isar.favoriteContacts.clear();
       await isar.scheduleCalls.clear();
-
-      final List favoritesJson = backupData['favorites'];
-      final List schedulesJson = backupData['schedules'];
-
-      await isar.favoriteContacts.putAll(
-        favoritesJson.map((f) => FavoriteContact.fromJson(f)).toList(),
-      );
-      await isar.scheduleCalls.putAll(
-        schedulesJson.map((s) => ScheduleCall.fromJson(s)).toList(),
-      );
+      await isar.favoriteContacts.putAll(favorites);
+      await isar.scheduleCalls.putAll(schedules);
     });
+
+    return schedules;
   }
 }

@@ -12,9 +12,12 @@ Flutter app, package name `vivapro`, app-facing name **"Loop"** (see `MaterialAp
 flutter pub get                        # install dependencies
 flutter run                            # run on a connected device/simulator
 flutter analyze                        # static analysis (flutter_lints, see analysis_options.yaml)
-flutter test                           # run all tests
-flutter test test/widget_test.dart     # run a single test file
+flutter test                                            # run all tests
+flutter test test/relationship_state_engine_test.dart   # run a single test file
+TZ=Europe/London flutter test                           # also exercises the daylight-saving test case
 ```
+
+Tests are pure Dart (no Isar instance): `RelationshipStateEngine.clock` is a `@visibleForTesting` hook for pinning "now" — set it in `setUp` and restore `DateTime.now` in `tearDown`.
 
 Isar models (`@collection` classes with a `part '*.g.dart'`) need code generation after changes:
 
@@ -36,14 +39,20 @@ Cloud backup (Google Drive, via `google_sign_in`/`googleapis`) is a strictly one
 
 - **Riverpod** (`Provider`, `StreamProvider`) for services, repositories, and data streams — e.g. `contactsRepository`, `scheduleCallManagerProvider`, `isarProvider`.
 - **Bloc/Cubit** (`flutter_bloc`) for feature-level UI state/business logic — `ActivityBloc`, `ChatBloc`, `MessageBloc`, `ScheduleCallBloc`, `CalendarEventBloc`, `BackupBloc`. All are wired up via `MultiBlocProvider` in [lib/core/app.dart](lib/core/app.dart).
-- A couple of legacy `ChangeNotifierProvider`/`provider` usages remain (e.g. `AddFavoritesProvider`) for narrower, older state.
+- A couple of legacy `ChangeNotifierProvider`/`provider` usages remain (e.g. `AddFavoritesProvider`, wrapped around the app in `app.dart`) for narrower, older state. Don't add new ones — the project rules say to avoid legacy providers.
 
 ### Feature-first layout
 
-Each `lib/features/<feature>/` follows roughly:
+The intended shape of each `lib/features/<feature>/` is roughly:
 - `data/` — Isar collection models (`*.dart` + generated `*.g.dart`) and cache services that talk directly to Isar.
-- `dom/` (or `domain/`) — an abstract "manager"/use-case interface plus a concrete implementation that combines the cache service with side effects (e.g. `ScheduleCallManager` wraps `ScheduleCacheService` + `NotificationService`). Repository/manager methods return `Either<Failure, T>` (via `dartz`) rather than throwing — follow this pattern for new repository code.
+- `dom/` (or `domain/`) — an abstract "manager"/use-case interface plus a concrete implementation that combines the cache service with side effects (e.g. `ScheduleCallManager` wraps `ScheduleCacheService` + `NotificationService`). Repository/manager methods return `Either<Failure, T>` (via `dartz`) (`lib/core/failures/failure.dart`) rather than throwing. This is the target for new repository code, but not yet universal: it's used in `activity`, `schedule_call`, `events`, `messaging` and `BackupWorker`; `contacts` does not use it.
 - `presentation/` — `bloc/` (events/state/bloc), `pages/`, `widgets/`, sometimes `providers/`.
+
+In practice the layout varies by feature: `contacts`, `messaging`, `in_app_notifications` and `profile` have a top-level `repositories/` folder; `profile` uses `logic/` instead of `dom/`; `backup` keeps `bloc/` at the feature root; `activity` splits `domain/repositories/` (interfaces) from `data/repositories/` (implementations). Match the existing structure of the feature you're editing rather than reorganizing it.
+
+Top-level, non-feature screens (splash, onboarding, home, statistics, bottom navigation, contact picker) live in `lib/pages/`; shared widgets in `lib/widgets/` and `lib/components/`.
+
+`FavoriteContact` hand-writes `copyWith`, `toMap`/`fromMap` and `toJson`/`fromJson` alongside its Isar fields — when adding a field, update all of them (and regenerate), or it will silently drop out of copies and backups.
 
 Features: `contacts` (favorites — the core entity), `schedule_call`, `events` (device calendar integration), `activity` (activity log/history), `in_app_notifications`, `messaging` (in-app chat — separate from favorites/contacts), `call_reminder`, `backup`, `profile`.
 
@@ -51,17 +60,32 @@ Features: `contacts` (favorites — the core entity), `schedule_call`, `events` 
 
 Pipeline: **Isar (`FavoriteContact`) → `RelationshipStateEngine` → `InsightGenerator` → Riverpod stream providers → UI**.
 
-- [lib/core/services/relationship_state_engine.dart](lib/core/services/relationship_state_engine.dart) — pure, static logic. Maps `CallFrequency` (daily/weekly/monthly/yearly/custom) to target days, then compares against `lastInteractionAt` to compute `RelationshipState`: `onTrack`, `approachingOverdue` (≥80% of target), `overdue` (≥100% of target), `neverContacted`. Also generates human-readable insight strings and sorts contacts by call priority.
+- [lib/core/services/relationship_state_engine.dart](lib/core/services/relationship_state_engine.dart) — pure, static logic computing `RelationshipState` (`onTrack`, `approachingOverdue`, `overdue`, `neverContacted`) via two different models:
+  - **Rolling window** (`daily`, `yearly`): days since `lastInteractionAt` vs. a target day count; `approachingOverdue` at ≥80%, `overdue` at ≥100%.
+  - **Calendar-anchored** (`weekly`, `monthly`, `custom`): compares against the contact's chosen `checkupWeekdays` / `checkupMonthDays` (falling back to a single day derived from `createdAt` if none saved). A missed checkup is `overdue` only within a grace window (2 days weekly, 5 days monthly), then rolls over to the next occurrence instead of staying overdue forever; `approachingOverdue` means the next occurrence is ≤1 day away.
+
+  It also generates human-readable insight strings and sorts contacts by call priority. Older docs (PRIORITY_SYSTEM.md, RELATIONSHIP_LOGIC_FLOW.md) describe only the rolling-window model.
 - [lib/core/services/insight_generator.dart](lib/core/services/insight_generator.dart) — watches the favorites stream, re-runs the engine on every change, filters out `onTrack` contacts, sorts by urgency, and caps output at the top 3 (`insightsStreamProvider`).
 - [lib/core/services/interaction_tracker.dart](lib/core/services/interaction_tracker.dart) — the single place that records a call: updates `lastInteractionAt` on the `FavoriteContact` in Isar. Any "Call" action (favorite tile, contact details, notification tap) should go through this so the reactive Isar-backed streams update the UI everywhere at once.
 - Priority is two-layered: `FavoriteContact.priority` (`CallPriority` — user-assigned, mostly metadata today) vs. the engine's computed `RelationshipState` (drives urgency/ordering). See [PRIORITY_SYSTEM.md](PRIORITY_SYSTEM.md) and [RELATIONSHIP_LOGIC_FLOW.md](RELATIONSHIP_LOGIC_FLOW.md) for full detail on health-score math and UI color thresholds.
 
 ### Notifications & scheduling
 
-`NotificationService` (awesome_notifications-backed) + `BackgroundTaskManager` are initialized in [lib/core/bootstrap.dart](lib/core/bootstrap.dart) before `runApp`. `NotificationHandler` and `foregroundScheduleMonitorProvider` are started post-frame in `Loop.initState` to route notification taps (call now / remind later) and watch for due schedules while the app is foregrounded. Scheduling a call flows through `ScheduleCallManager` (`dom/`), which persists via `ScheduleCacheService` and books the reminder via `NotificationService` in the same call — keep those two in sync when editing either.
+`NotificationService` (awesome_notifications-backed) is initialized in [lib/core/bootstrap.dart](lib/core/bootstrap.dart) before `runApp`. Its `onActionReceived` stream is single-subscription (it buffers taps that arrive before anyone listens, e.g. on cold start) and its only listener is `NotificationHandler` — don't add a second one. `NotificationHandler` and `foregroundScheduleMonitorProvider` are started post-frame in `Loop.initState` to route notification taps (call now / remind later) and watch for due schedules while the app is foregrounded. Scheduling a call flows through `ScheduleCallManager` (`dom/`), which persists via `ScheduleCacheService` and books the reminder via `NotificationService` in the same call — keep those two in sync when editing either.
+
+`CheckupReminderService` ([lib/core/services/checkup_reminder_service.dart](lib/core/services/checkup_reminder_service.dart), started in `Loop.initState`) watches favorites and books one repeating 9:00 notification per check-up weekday / month day (grouping every contact due that day) for weekly/monthly/custom contacts. It rebooks only when a schedule-relevant field changes, so recording a call doesn't touch notifications. Grouping by day caps these at 38 — keep it that way: iOS allows only 64 pending local notifications in total.
+
+`LifecycleManager` (wraps the app in `app.dart`) reacts to app lifecycle: on pause it dispatches `AutoBackupEvent` to `BackupBloc` (a no-op unless backup is enabled and a Google account signs in silently; manual "Backup Now" uses `InitiateBackupEvent` and may show the sign-in sheet); on resume it checks `PendingCallService` for a call started in the last 5 minutes and shows a "Log call?" prompt. Because that runs outside any screen's widget tree, it reaches the navigator through the global `navigatorKey` in `lib/core/services/navigator_service.dart` (also passed to `MaterialApp`) — use the same key for any UI shown from services.
 
 ## Documentation caveats
 
-- [ARCHITECTURE.md](ARCHITECTURE.md) describes an earlier Firebase/Firestore + `AuthChecker`/sign-in design. **The current codebase has no Firebase dependency and no auth flow** — it's fully local (Isar), no account required. Treat that file's data-flow descriptions (insights, interaction tracking, notification handling) as still broadly accurate, but its persistence/auth claims as stale.
-- [DRIVE.md](DRIVE.md) and [BACKUP.md](BACKUP.md) are prescriptive design specs (near-duplicates) for the backup feature, not confirmed-implemented documentation — cross-check against `lib/features/backup/` and `lib/core/services/google_drive_service.dart` before assuming a described behavior exists.
-- `.agent/rules/code-style.md` contains standing project conventions (feature-first, no business logic in widgets, repositories return `Either<Failure, T>`, prefer Riverpod / Bloc for larger logic, Material 3 with `Theme.of(context)` only — no hardcoded colors, max ~50-line widget `build` methods, don't add new packages without explanation). Follow these when writing or editing code here.
+- [ARCHITECTURE.md](ARCHITECTURE.md) describes an earlier Firebase/Firestore + `AuthChecker`/sign-in design. **The current codebase has no Firebase dependency and no auth flow** — it's fully local (Isar), no account required. Treat that file's data-flow descriptions (insights, interaction tracking, notification handling) as still broadly accurate, but its persistence/auth claims as stale. `firebase.json` and `firestore.rules` at the repo root are leftovers from that design; nothing in `lib/` uses them.
+- `README.md` is the default Flutter template and has no project-specific information.
+- Test coverage is limited to the relationship engine and check-up reminder grouping; there are no widget or integration tests.
+- [DRIVE.md](DRIVE.md) and [BACKUP.md](BACKUP.md) are prescriptive design specs (near-duplicates) for the backup feature, not confirmed-implemented documentation. The backup currently covers only favorites and scheduled calls (not activity logs, calendar events or the profile) — cross-check against `lib/features/backup/` and `lib/core/services/google_drive_service.dart` before assuming a described behavior exists.
+- `.agent/rules/code-style.md` contains standing project conventions. Follow these when writing or editing code here:
+  - Feature-first; no business logic in widgets; repositories return `Either<Failure, T>`.
+  - Prefer Riverpod, Bloc for larger logic; avoid legacy providers; no `setState` for non-trivial logic.
+  - Material 3 via `Theme.of(context)` only — no hardcoded colors; support both light and dark themes.
+  - Keep widgets small (max ~50-line `build` methods); prefer composition; avoid unnecessary abstractions.
+  - Don't add packages without explanation, don't change public APIs unless asked, don't generate mock data unless asked.

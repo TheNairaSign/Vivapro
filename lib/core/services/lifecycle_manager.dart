@@ -31,8 +31,10 @@ class _LifecycleManagerState extends State<LifecycleManager> with WidgetsBinding
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
-      context.read<BackupBloc>().add(InitiateBackupEvent());
+    // Only `paused` (actually backgrounded): `inactive` also fires for the
+    // notification shade, app switcher, incoming calls, etc.
+    if (state == AppLifecycleState.paused) {
+      context.read<BackupBloc>().add(AutoBackupEvent());
     } else if (state == AppLifecycleState.resumed) {
       _handleAppResumed();
     }

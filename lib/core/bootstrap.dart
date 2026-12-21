@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:vivapro/core/services/background_task_manager.dart';
 import 'package:vivapro/core/services/notification_service.dart';
 import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 
@@ -12,9 +11,6 @@ Future<void> bootstrap() async {
   final notificationService = NotificationService();
   await notificationService.initialize();
   await notificationService.requestPermissions();
-
-  final backgroundTaskManager = BackgroundTaskManager();
-  backgroundTaskManager.initialize();
 
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 }

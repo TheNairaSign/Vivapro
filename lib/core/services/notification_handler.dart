@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:vivapro/core/services/notification_service.dart';
 import 'package:vivapro/core/services/interaction_tracker.dart';
+import 'package:vivapro/features/contacts/data/favorite_cache_service.dart';
 import 'package:vivapro/features/schedule_call/data/schedule_call.dart';
 import 'package:vivapro/features/schedule_call/dom/schedule_call_manager.dart';
 
@@ -22,8 +23,16 @@ class NotificationHandler {
 
   Future<void> _handleNotificationResponse(ReceivedAction action) async {
     final actionId = action.buttonKeyPressed;
+
+    if (action.payload?['type'] == 'checkup') {
+      final contactId = action.payload?['contactId'];
+      if (actionId == 'call_now' && contactId != null) {
+        await _handleCheckupCallNow(contactId);
+      }
+      return; // a plain tap just opens the app on Home ("People to Call Today")
+    }
+
     final payload = action.payload?['data'];
-    
     if (payload == null) return;
 
     try {
@@ -50,10 +59,27 @@ class NotificationHandler {
       await interactionTracker.recordInteraction(call.contact.id!);
       
       // Open phone dialer
+      // No canLaunchUrl check: without a `tel` <queries> entry it returns false
+      // on Android 11+ even though a dialer exists.
       final uri = Uri(scheme: 'tel', path: phoneNumber);
-      if (await canLaunchUrl(uri)) {
+      try {
         await launchUrl(uri);
+      } catch (e) {
+        debugPrint('Could not launch dialer: $e');
       }
+    }
+  }
+
+  Future<void> _handleCheckupCallNow(String contactId) async {
+    final favorite = await ref.read(favoriteCacheServiceProvider).getFavoriteById(contactId);
+    final phones = favorite?.contactDetails.phones ?? const [];
+    if (favorite == null || phones.isEmpty) return;
+
+    await ref.read(interactionTrackerProvider).recordInteractionForContact(favorite);
+    try {
+      await launchUrl(Uri(scheme: 'tel', path: phones.first.number));
+    } catch (e) {
+      debugPrint('Could not launch dialer: $e');
     }
   }
 

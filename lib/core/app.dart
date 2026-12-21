@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide ChangeNotifierProvider;
+import 'package:vivapro/core/services/checkup_reminder_service.dart';
 import 'package:provider/provider.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:vivapro/core/theme/app_theme.dart';
@@ -51,6 +52,7 @@ class _LoopState extends ConsumerState<Loop> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       NotificationHandler(ref).listenToNotifications();
       ref.read(foregroundScheduleMonitorProvider).start();
+      ref.read(checkupReminderServiceProvider).start();
     });
   }
 

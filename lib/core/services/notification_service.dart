@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:flutter/material.dart';
+import 'package:vivapro/core/services/checkup_reminder_service.dart';
 import 'package:vivapro/features/events/data/calendar_event.dart';
+import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/schedule_call/data/schedule_call.dart';
 
 class NotificationService {
@@ -12,8 +14,12 @@ class NotificationService {
 
   NotificationService._internal();
 
-  final StreamController<ReceivedAction> _actionStreamController = StreamController<ReceivedAction>.broadcast();
-  
+  /// Single-subscription on purpose: it buffers actions until its one
+  /// listener ([NotificationHandler], started post-frame in `Loop`) subscribes,
+  /// so a tap that cold-starts the app isn't dropped, and it can't be handled
+  /// twice by competing listeners.
+  final StreamController<ReceivedAction> _actionStreamController = StreamController<ReceivedAction>();
+
   Stream<ReceivedAction> get onActionReceived => _actionStreamController.stream;
 
   Future<void> initialize() async {
@@ -40,6 +46,16 @@ class NotificationService {
           defaultColor: const Color(0xFF9D50BB),
           ledColor: Colors.white,
           importance: NotificationImportance.Max,
+          channelShowBadge: true,
+          playSound: true,
+        ),
+        NotificationChannel(
+          channelKey: checkupChannelKey,
+          channelName: 'Check-up Reminders',
+          channelDescription: 'Reminders on the days you chose to check in with someone',
+          defaultColor: const Color(0xFF9D50BB),
+          ledColor: Colors.white,
+          importance: NotificationImportance.High,
           channelShowBadge: true,
           playSound: true,
         ),
@@ -174,6 +190,61 @@ class NotificationService {
       schedule: NotificationCalendar.fromDate(date: scheduledDate),
     );
     debugPrint('Event notification scheduled for $scheduledDate');
+  }
+
+  static const checkupChannelKey = 'checkup_reminders_channel';
+
+  /// Local time check-up reminders fire at.
+  static const checkupReminderHour = 9;
+
+  /// Replaces every check-up reminder with [slots], each repeating on its
+  /// weekday or day of the month. Days 29–31 only fire in months that have them.
+  Future<void> replaceCheckupReminders(List<CheckupSlot> slots) async {
+    await AwesomeNotifications().cancelSchedulesByChannelKey(checkupChannelKey);
+
+    for (final slot in slots) {
+      final single = slot.contacts.length == 1 ? slot.contacts.first : null;
+      await AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          id: slot.notificationId,
+          channelKey: checkupChannelKey,
+          title: 'Check-up day',
+          body: 'Time to check in with ${_joinNames(slot.contacts)}',
+          notificationLayout: NotificationLayout.Default,
+          payload: {
+            'type': 'checkup',
+            if (single != null) 'contactId': single.id,
+          },
+        ),
+        actionButtons: [
+          if (single != null && single.contactDetails.phones.isNotEmpty)
+            NotificationActionButton(
+              key: 'call_now',
+              label: 'Call Now',
+              actionType: ActionType.Default,
+            ),
+        ],
+        schedule: NotificationCalendar(
+          weekday: slot.weekday,
+          day: slot.monthDay,
+          hour: checkupReminderHour,
+          minute: 0,
+          second: 0,
+          repeats: true,
+          allowWhileIdle: true,
+        ),
+      );
+    }
+    debugPrint('Booked ${slots.length} check-up reminder(s)');
+  }
+
+  static String _joinNames(List<FavoriteContact> contacts) {
+    final names = contacts.map((c) => c.contactDetails.displayName ?? 'a friend').toList();
+    if (names.length == 1) return names.first;
+    if (names.length <= 3) {
+      return '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+    }
+    return '${names.take(2).join(', ')} and ${names.length - 2} others';
   }
 
   Future<void> cancelNotification(int id) async {

@@ -64,6 +64,9 @@
 	<array>
 		<string>facetime</string>
 		<string>facetime-audio</string>
+		<string>tel</string>
+		<string>sms</string>
+		<string>whatsapp</string>
 	</array>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Loop needs access to your calendar to schedule and manage your calls.</string>
