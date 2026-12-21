@@ -102,7 +102,7 @@ class ContactHistorySection extends StatelessWidget {
       child: Center(
         child: Column(
           children: [
-            Icon(Ionicons.call_outline, size: 40, color: Colors.grey[400]),
+            Icon(Ionicons.callOutline, size: 40, color: Colors.grey[400]),
             const SizedBox(height: 12),
             Text(
               'No recent activity',

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_contacts/flutter_contacts.dart' hide Contact;
 import 'package:flutter_contacts/models/contact/contact.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
+import 'package:vivapro/core/utils/search_contacts.dart';
 import 'package:vivapro/widgets/custom_back_button.dart';
+import 'package:vivapro/widgets/custom_text_field.dart';
 
 class ContactPickerPage extends StatefulWidget {
   const ContactPickerPage({super.key});
@@ -14,11 +16,18 @@ class ContactPickerPage extends StatefulWidget {
 class _ContactPickerPageState extends State<ContactPickerPage> {
   List<Contact>? _contacts;
   bool _permissionDenied = false;
+  final _searchController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _fetchContacts();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchContacts() async {
@@ -27,7 +36,6 @@ class _ContactPickerPageState extends State<ContactPickerPage> {
       if (mounted) setState(() => _permissionDenied = true);
     } else {
       final contacts = await FlutterContacts.getAll(properties: {ContactProperty.name, ContactProperty.phone});
-      debugPrint('Contacts: ${contacts.toString()}');
       if (mounted) {
         setState(() {
           _contacts = contacts;
@@ -85,12 +93,61 @@ class _ContactPickerPageState extends State<ContactPickerPage> {
       return const Center(child: Text('No contacts found'));
     }
 
+    return Column(
+      children: [
+        _searchField(),
+        Expanded(
+          // Rebuilds only the results as the user types.
+          child: ValueListenableBuilder<TextEditingValue>(
+            valueListenable: _searchController,
+            builder: (context, value, _) => _results(value.text),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _searchField() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+      child: CustomTextfield(
+        controller: _searchController,
+        hintText: 'Search by name or number',
+        prefixIcon: const Icon(Icons.search_rounded),
+        suffixIcon: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _searchController,
+          builder: (context, value, _) => value.text.isEmpty
+              ? const SizedBox.shrink()
+              : IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: _searchController.clear,
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _results(String query) {
+    final contacts = searchContacts(_contacts!, query);
+
+    if (contacts.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text('No contacts match "${query.trim()}"', textAlign: TextAlign.center),
+        ),
+      );
+    }
+
     return ListView.separated(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       padding: const EdgeInsets.only(left: 16, right: 16, top: 10, bottom: 40),
-      itemCount: _contacts!.length,
+      itemCount: contacts.length,
       separatorBuilder: (context, index) => const SizedBox(height: 10),
       itemBuilder: (context, i) {
-        final contact = _contacts![i];
+        final contact = contacts[i];
+        final numbers = contact.phones.map((p) => p.number).where((n) => n.isNotEmpty);
         final hasPhoto = contact.photo != null && contact.photo!.thumbnail != null;
         
         return Container(
@@ -115,9 +172,7 @@ class _ContactPickerPageState extends State<ContactPickerPage> {
                   : null,
             ),
             title: Text(contact.displayName ?? 'John Doe'),
-            subtitle: (contact.phones.isNotEmpty)
-                ? Text(contact.phones.firstWhere((phone) => phone.number.isNotEmpty).number)
-                : null,
+            subtitle: numbers.isNotEmpty ? Text(numbers.first) : null,
             onTap: () {
               Navigator.of(context).pop(contact);
             },

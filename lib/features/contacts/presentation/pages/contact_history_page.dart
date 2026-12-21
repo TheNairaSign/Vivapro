@@ -78,7 +78,7 @@ class ContactHistoryPage extends StatelessWidget {
               color: Colors.grey[100],
               shape: BoxShape.circle,
             ),
-            child: Icon(Ionicons.time_outline, size: 48, color: Colors.grey[400]),
+            child: Icon(Ionicons.timeOutline, size: 48, color: Colors.grey[400]),
           ),
           const SizedBox(height: 20),
           Text(

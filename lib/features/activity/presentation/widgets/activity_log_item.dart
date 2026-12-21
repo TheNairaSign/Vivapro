@@ -38,24 +38,24 @@ class ActivityLogItem extends StatelessWidget {
         activityColor = Colors.red;
       } else if (isOutgoingCall) {
         activityText = 'Outgoing Call';
-        activityIcon = Ionicons.arrow_up;
+        activityIcon = Ionicons.arrowUp;
         activityColor = Colors.green;
       } else if (isIncomingCall) {
         activityText = 'Incoming Call';
-        activityIcon = Ionicons.arrow_down;
+        activityIcon = Ionicons.arrowDown;
         activityColor = Colors.green;
       } else {
         activityText = 'Call';
-        activityIcon = Ionicons.call_outline;
+        activityIcon = Ionicons.callOutline;
         activityColor = Colors.blue;
       }
     } else if (log.type == ActivityType.message) {
       activityText = log.isIncoming ? 'Incoming Message' : 'Outgoing Message';
-      activityIcon = Ionicons.chatbubble_ellipses_outline;
+      activityIcon = Ionicons.chatbubbleEllipsesOutline;
       activityColor = Colors.blue;
     } else {
       activityText = log.type.name.capitalizeFirstofEach;
-      activityIcon = Ionicons.information_circle_outline;
+      activityIcon = Ionicons.informationCircleOutline;
       activityColor = Colors.grey;
     }
 

@@ -96,7 +96,7 @@ class ProfileCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(
-                Ionicons.calendar_outline,
+                Ionicons.calendarOutline,
                 size: 14,
                 color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.5),
               ),

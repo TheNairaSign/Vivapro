@@ -10,7 +10,6 @@ Future<void> bootstrap() async {
 
   final notificationService = NotificationService();
   await notificationService.initialize();
-  await notificationService.requestPermissions();
 
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
 }

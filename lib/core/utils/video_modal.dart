@@ -33,7 +33,7 @@ void showVideoOptionsModal({
             ),
             const SizedBox(height: 16),
             ListTile(
-              leading: const Icon(Ionicons.logo_whatsapp, color: Colors.green),
+              leading: const Icon(Ionicons.logoWhatsapp, color: Colors.green),
               title: const Text('WhatsApp Video'),
               onTap: () async {
                 Navigator.pop(context);

@@ -22,12 +22,12 @@ class RecentsItem extends StatelessWidget {
         activityIcon = Icons.call_missed;
         activityColor = Colors.redAccent;
       } else {
-        activityIcon = Ionicons.call_outline;
+        activityIcon = Ionicons.callOutline;
         activityColor = Colors.greenAccent;
         durationText = ' • ${_formatDuration(log.durationSeconds ?? 0)}';
       }
     } else {
-      activityIcon = Ionicons.information_circle_outline;
+      activityIcon = Ionicons.informationCircleOutline;
       activityColor = Colors.grey;
     }
 

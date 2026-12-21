@@ -125,7 +125,7 @@ SPEC CHECKSUMS:
   AppCheckCore: cc8fd0a3a230ddd401f326489c99990b013f0c4f
   awesome_notifications: 8291dd4082db761556cd8bf7977567f5c960c87e
   device_calendar: b55b2c5406cfba45c95a59f9059156daee1f74ed
-  Flutter: cabc95a1d2626b1b06e7179b784ebcf0c0cde467
+  Flutter: 71a624a5bc0c04062bf19101d501e466baf2fb47
   flutter_contacts: 2ec1d6b62ca2869c3bbb3871bd74d4e3ef157135
   flutter_phone_direct_caller: 7d5d72794577b96f12b4b6da13a9ef90ba438665
   flutter_timezone: 7c838e17ffd4645d261e87037e5bebf6d38fe544

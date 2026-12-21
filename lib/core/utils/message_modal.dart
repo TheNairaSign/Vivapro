@@ -39,7 +39,7 @@ void showMessageOptionsModal({
               },
             ),
             ListTile(
-              leading: const Icon(Ionicons.logo_whatsapp, color: Colors.green),
+              leading: const Icon(Ionicons.logoWhatsapp, color: Colors.green),
               title: const Text('WhatsApp'),
               onTap: () async {
                 Navigator.pop(context);

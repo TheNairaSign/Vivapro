@@ -17,7 +17,7 @@ flutter test test/relationship_state_engine_test.dart   # run a single test file
 TZ=Europe/London flutter test                           # also exercises the daylight-saving test case
 ```
 
-Tests are pure Dart (no Isar instance): `RelationshipStateEngine.clock` is a `@visibleForTesting` hook for pinning "now" — set it in `setUp` and restore `DateTime.now` in `tearDown`.
+Tests never open an Isar instance: `RelationshipStateEngine.clock` is a `@visibleForTesting` hook for pinning "now" — set it in `setUp` and restore `DateTime.now` in `tearDown`.
 
 Isar models (`@collection` classes with a `part '*.g.dart'`) need code generation after changes:
 
@@ -71,6 +71,17 @@ Pipeline: **Isar (`FavoriteContact`) → `RelationshipStateEngine` → `InsightG
 - [lib/core/services/interaction_tracker.dart](lib/core/services/interaction_tracker.dart) — the single place that records a call: updates `lastInteractionAt` on the `FavoriteContact` in Isar. Any "Call" action (favorite tile, contact details, notification tap) should go through this so the reactive Isar-backed streams update the UI everywhere at once.
 - Priority is two-layered: `FavoriteContact.priority` (`CallPriority`, user-assigned) vs. the engine's computed `RelationshipState`. State always sorts first; user priority breaks ties in `sortByCallPriority` and insights, and pins high-priority contacts to the top of the favorites list (`visibleFavorites`). See [PRIORITY_SYSTEM.md](PRIORITY_SYSTEM.md) and [RELATIONSHIP_LOGIC_FLOW.md](RELATIONSHIP_LOGIC_FLOW.md) for full detail on health-score math and UI color thresholds.
 
+### Launch: splash, onboarding and app icon
+
+`MaterialApp.home` is always `SplashScreen(child: ...)`, where the child follows `onboardingProvider` (null while loading, then `StartPage` or `NavigationPage`). Finishing onboarding changes that state, which swaps the screen underneath; don't navigate to home yourself. `StartPage` opens looking identical to the splash's last frame (both use `LoopLockup`), and the native launch screens (iOS storyboard, Android `launch_background.xml` and `values-v31`) use the same violet, so change these together. Notification permission is requested from `Loop.initState` once onboarding is complete, not in `bootstrap()`.
+
+The logo is drawn in code by `LoopMarkPainter` ([lib/widgets/loop_mark.dart](lib/widgets/loop_mark.dart)). After changing it, regenerate the icons:
+
+```bash
+flutter test tool/generate_app_icon.dart
+dart run flutter_launcher_icons
+```
+
 ### Notifications & scheduling
 
 `NotificationService` (awesome_notifications-backed) is initialized in [lib/core/bootstrap.dart](lib/core/bootstrap.dart) before `runApp`. Its `onActionReceived` stream is single-subscription (it buffers taps that arrive before anyone listens, e.g. on cold start) and its only listener is `NotificationHandler` — don't add a second one. `NotificationHandler` and `foregroundScheduleMonitorProvider` are started post-frame in `Loop.initState` to route notification taps (call now / remind later) and watch for due schedules while the app is foregrounded. Scheduling a call flows through `ScheduleCallManager` (`dom/`), which persists via `ScheduleCacheService` and books the reminder via `NotificationService` in the same call — keep those two in sync when editing either.
@@ -83,7 +94,7 @@ Pipeline: **Isar (`FavoriteContact`) → `RelationshipStateEngine` → `InsightG
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) describes an earlier Firebase/Firestore + `AuthChecker`/sign-in design. **The current codebase has no Firebase dependency and no auth flow** — it's fully local (Isar), no account required. Treat that file's data-flow descriptions (insights, interaction tracking, notification handling) as still broadly accurate, but its persistence/auth claims as stale. `firebase.json` and `firestore.rules` at the repo root are leftovers from that design; nothing in `lib/` uses them.
 - `README.md` is the default Flutter template and has no project-specific information.
-- Test coverage is limited to the relationship engine, check-up reminder grouping and favorite tags/filtering; there are no widget or integration tests.
+- Test coverage is limited to the relationship engine, check-up reminder grouping, favorite tags/filtering, contact search, and widget tests for the splash and onboarding; there are no integration tests.
 - [DRIVE.md](DRIVE.md) and [BACKUP.md](BACKUP.md) are prescriptive design specs (near-duplicates) for the backup feature, not confirmed-implemented documentation. The backup currently covers only favorites and scheduled calls (not activity logs, calendar events or the profile) — cross-check against `lib/features/backup/` and `lib/core/services/google_drive_service.dart` before assuming a described behavior exists.
 - `.agent/rules/code-style.md` contains standing project conventions. Follow these when writing or editing code here:
   - Feature-first; no business logic in widgets; repositories return `Either<Failure, T>`.

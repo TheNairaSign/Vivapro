@@ -1,60 +1,47 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:vivapro/pages/navigation/navigation_page.dart';
-import 'package:vivapro/pages/onboarding/start_page.dart';
+import 'package:vivapro/widgets/loop_lockup.dart';
+import 'package:vivapro/widgets/loop_mark.dart';
 
+/// Plays the opening animation, then fades to [child].
+///
+/// [child] is null while the first screen is still being decided; the splash
+/// stays up until it is known. Later changes to [child] (finishing onboarding)
+/// swap straight in without replaying the splash.
 class SplashScreen extends StatefulWidget {
-  final bool? hasCompletedOnboarding;
-  const SplashScreen({super.key, this.hasCompletedOnboarding});
+  final Widget? child;
+  const SplashScreen({super.key, required this.child});
 
   @override
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1600),
+  );
+  bool _started = false;
+  bool _finished = false;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-
-    _fadeAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.5, curve: Curves.easeIn)),
-    );
-
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: const Interval(0.0, 0.5, curve: Curves.easeOutBack)),
-    );
-
-    _controller.forward();
-
-    Timer(const Duration(seconds: 3), () {
-      if (mounted) {
-        _navigateToNext();
-      }
-    });
-  }
-
-  void _navigateToNext() {
-    final nextScreen = widget.hasCompletedOnboarding == true
-        ? const NavigationPage()
-        : const StartPage();
-
-    Navigator.of(context).pushReplacement(
-      PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => nextScreen,
-        transitionsBuilder: (context, animation, secondaryAnimation, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
-        transitionDuration: const Duration(milliseconds: 800),
-      ),
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    // With reduced motion, show the finished logo briefly instead of drawing it.
+    final Future<void> played;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.value = 1;
+      played = Future.delayed(const Duration(milliseconds: 500));
+    } else {
+      played = _controller.forward().orCancel;
+    }
+    played.then(
+      (_) {
+        if (mounted) setState(() => _finished = true);
+      },
+      onError: (_) {}, // canceled: disposed mid-animation
     );
   }
 
@@ -66,64 +53,43 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
+    final child = widget.child;
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 350),
+      child: _finished && child != null
+          // Restores readable status bar icons: the splash's white ones would
+          // otherwise stick on screens that don't set their own style.
+          ? AnnotatedRegion<SystemUiOverlayStyle>(
+              key: const ValueKey('app'),
+              value: Theme.of(context).brightness == Brightness.dark
+                  ? SystemUiOverlayStyle.light
+                  : SystemUiOverlayStyle.dark,
+              child: child,
+            )
+          : _SplashContent(key: const ValueKey('splash'), animation: _controller),
+    );
+  }
+}
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF0F1112) : Colors.white,
-      body: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: SystemUiOverlayStyle(
-          statusBarColor: Colors.transparent,
-          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
-        ),
-        child: Stack(
-          children: [
-            // Background subtle gradient or pattern could go here
-            Center(
-              child: AnimatedBuilder(
-                animation: _controller,
-                builder: (context, child) {
-                  return Opacity(
-                    opacity: _fadeAnimation.value,
-                    child: Transform.scale(
-                      scale: _scaleAnimation.value,
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            'assets/loop.png',
-                            width: 100,
-                            height: 100,
-                          ),
-                          const SizedBox(height: 8),
-                          // Text(
-                          //   'Stay connected, effortlessly.',
-                          //   style: theme.textTheme.bodyLarge?.copyWith(
-                          //     color: isDark ? Colors.grey[400] : Colors.grey[600],
-                          //   ),
-                          // ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ),
-            Positioned(
-              bottom: 60,
-              left: 0,
-              right: 0,
-              child: Center(
-                child:Text(
-                  'Stay connected, intentionally.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: isDark ? Colors.grey[400] : Colors.grey[600],
-                  ),
-                ),
-              )
-            ),
-          ],
-        ),
+class _SplashContent extends StatelessWidget {
+  final Animation<double> animation;
+  const _SplashContent({super.key, required this.animation});
+
+  @override
+  Widget build(BuildContext context) {
+    // The stroke draws first, then the name rises in; the rest is a short hold.
+    final draw = animation.drive(
+      CurveTween(curve: const Interval(0, 0.56, curve: Curves.easeInOutCubic)),
+    );
+    final name = animation.drive(
+      CurveTween(curve: const Interval(0.5, 0.78, curve: Curves.easeOutCubic)),
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: LoopBrand.violet,
+        body: Center(child: LoopLockup(draw: draw, name: name)),
       ),
     );
   }

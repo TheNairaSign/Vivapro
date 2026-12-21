@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide ChangeNotifierProvider;
 import 'package:vivapro/core/services/checkup_reminder_service.dart';
 import 'package:provider/provider.dart';
-import 'package:loading_animation_widget/loading_animation_widget.dart';
 import 'package:vivapro/core/theme/app_theme.dart';
 import 'package:vivapro/features/activity/data/repositories/activity_repository_impl.dart';
 import 'package:vivapro/features/activity/presentation/bloc/activity_bloc.dart';
@@ -23,6 +22,7 @@ import 'package:vivapro/features/schedule_call/presentation/bloc/schedule_call_b
 import 'package:vivapro/core/services/foreground_schedule_monitor.dart';
 
 import 'package:vivapro/core/services/notification_handler.dart';
+import 'package:vivapro/core/services/notification_service.dart';
 
 import 'package:vivapro/core/services/lifecycle_manager.dart';
 import 'package:vivapro/features/backup/bloc/backup_bloc.dart';
@@ -54,6 +54,12 @@ class _LoopState extends ConsumerState<Loop> {
       ref.read(foregroundScheduleMonitorProvider).start();
       ref.read(checkupReminderServiceProvider).start();
     });
+
+    // Asked once onboarding is done (now or on an earlier launch), so new users
+    // know what the reminders are for before the system prompt appears.
+    ref.listenManual(onboardingProvider, (_, completed) {
+      if (completed == true) NotificationService().requestPermissions();
+    }, fireImmediately: true);
   }
 
   @override
@@ -91,17 +97,13 @@ class _LoopState extends ConsumerState<Loop> {
                   debugShowCheckedModeBanner: false,
                   theme: AppTheme.lightTheme,
                   darkTheme: AppTheme.darkTheme,
-                  // home: SplashScreen(hasCompletedOnboarding: hasCompletedOnboarding),
-                  home: hasCompletedOnboarding == null
-                    ? Scaffold(
-                        body: Center(
-                          child: LoadingAnimationWidget.staggeredDotsWave(
-                            color: Theme.of(context).colorScheme.primary,
-                            size: 50,
-                          ),
-                        ),
-                      )
-                    : (hasCompletedOnboarding ? const NavigationPage() : const StartPage()),
+                  home: SplashScreen(
+                    child: switch (hasCompletedOnboarding) {
+                      null => null,
+                      true => const NavigationPage(),
+                      false => const StartPage(),
+                    },
+                  ),
                 ),
               );
             },
