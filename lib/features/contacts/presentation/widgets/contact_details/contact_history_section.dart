@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/models/contact/contact.dart';
 import 'package:ionicons/ionicons.dart';
+import 'package:vivapro/core/utils/get_time_ago.dart';
 import 'package:vivapro/features/activity/presentation/bloc/activity_bloc.dart';
 import 'package:vivapro/features/activity/presentation/widgets/activity_log_item.dart';
 import 'package:vivapro/features/contacts/presentation/pages/contact_history_page.dart';
@@ -15,8 +16,6 @@ class ContactHistorySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -61,28 +60,9 @@ class ContactHistorySection extends StatelessWidget {
                 return _buildEmptyHistory(context);
               }
 
-              return Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Column(
-                  children: contactActivities.asMap().entries.map((entry) {
-                    final index = entry.key;
-                    final log = entry.value;
-                    return Column(
-                      children: [
-                        ActivityLogItem(log: log),
-                        if (index < contactActivities.length - 1)
-                          Divider(
-                            height: 1,
-                            indent: 74,
-                            color: isDark ? Colors.grey[800] : Colors.grey[100],
-                          ),
-                      ],
-                    );
-                  }).toList(),
-                ),
+              return ActivityLogCard(
+                logs: contactActivities,
+                timeText: (log) => formatTimeAgo(log.timestamp),
               );
             }
             return _buildEmptyHistory(context);

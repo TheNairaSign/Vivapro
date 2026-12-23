@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_contacts/models/contact/contact.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vivapro/features/activity/presentation/widgets/last_time_card.dart';
 import 'package:vivapro/features/contacts/data/favorite_cache_service.dart';
 import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/contact_details/contact_action_buttons.dart';
@@ -30,18 +31,12 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
     final favoritesAsync = ref.watch(favoritesStreamProvider);
     final schedulesAsync = ref.watch(scheduledCallsStreamProvider);
     
-    FavoriteContact? currentFavorite = widget.favoriteContact;
-    
-    // If we don't have the favorite contact passed in, find it in the list
-    if (currentFavorite == null) {
-      favoritesAsync.whenData((favorites) {
-        try {
-          currentFavorite = favorites.firstWhere((f) => f.id == widget.contact.id);
-        } catch (_) {
-          currentFavorite = null;
-        }
-      });
-    }
+    // The saved favorite, so edits show on return; the one passed in only
+    // stands in until favorites have loaded.
+    final favorites = favoritesAsync.value;
+    final currentFavorite = favorites == null
+        ? widget.favoriteContact
+        : favorites.where((f) => f.id == widget.contact.id).firstOrNull;
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -79,12 +74,18 @@ class _ContactDetailsPageState extends ConsumerState<ContactDetailsPage> {
         padding: const EdgeInsets.symmetric(horizontal: 20),
         children: [
           const SizedBox(height: 15),
-          ContactProfileHeader(contact: widget.contact),
+          ContactProfileHeader(contact: widget.contact, tag: currentFavorite?.tag),
           const SizedBox(height: 15),
           ContactActionButtons(contact: widget.contact),
           const SizedBox(height: 15),
+          if (widget.contact.id != null)
+            LastTimeCard(
+              contactId: widget.contact.id!,
+              maxNotes: 2,
+              margin: const EdgeInsets.only(bottom: 15),
+            ),
           if (currentFavorite != null) ...[
-            ContactRelationshipHealth(favorite: currentFavorite!),
+            ContactRelationshipHealth(favorite: currentFavorite),
             const SizedBox(height: 15),
           ],
           ContactSettingsList(

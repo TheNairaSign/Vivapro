@@ -113,7 +113,6 @@ class _FavoritesPageState extends ConsumerState<FavoritesPage> {
                     final favorite = favorites[index];
                     return FavoriteTile(
                       favoriteContact: favorite,
-                      frequency: favorite.callFrequency,
                       isStarred: true,
                     );
                   },

@@ -34,6 +34,11 @@ class AppTheme {
     config: BackGestureConfig(animationProgressCompleteThreshold: 0.4),
   );
 
+  static final _bottomSheetTheme = BottomSheetThemeData(
+    dragHandleColor: Colors.grey.shade400,
+    dragHandleSize: const Size(40, 4),
+  );
+
   static const _darkColors = (
     primary: Color(0xFF8B5CF6),
     onPrimary: Colors.white,
@@ -54,6 +59,7 @@ class AppTheme {
     scaffoldBackgroundColor: const Color(0xFF121212),
     primaryColor: _darkColors.primary,
     fontFamily: 'DM Sans',
+    bottomSheetTheme: _bottomSheetTheme,
     colorScheme: ColorScheme.dark(
       primary: _darkColors.primary,
       secondary: _darkColors.primary,
@@ -75,6 +81,7 @@ class AppTheme {
     scaffoldBackgroundColor: Color(0xFFF0F0F0),
     primaryColor: _darkColors.primary,
     fontFamily: 'DM Sans',
+    bottomSheetTheme: _bottomSheetTheme,
     colorScheme: ColorScheme.light(
       primary: _darkColors.primary,
       secondary: _darkColors.secondary,

@@ -1,8 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:vivapro/core/services/insight_generator.dart';
-import 'package:vivapro/core/services/interaction_tracker.dart';
+import 'package:vivapro/core/utils/call_modal.dart';
 import 'package:vivapro/features/schedule_call/presentation/pages/schedule_call_page.dart';
 
 class InsightsCard extends ConsumerWidget {
@@ -11,7 +10,6 @@ class InsightsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final interactionTracker = ref.read(interactionTrackerProvider);
     final theme = Theme.of(context);
 
     return Container(
@@ -76,14 +74,12 @@ class InsightsCard extends ConsumerWidget {
                                   : null;
 
                               if (phoneNumber != null) {
-                                // Record the interaction
-                                await interactionTracker.recordInteraction(insight.contact.id);
-
-                                // Open phone dialer
-                                final uri = Uri(scheme: 'tel', path: phoneNumber);
-                                if (await canLaunchUrl(uri)) {
-                                  await launchUrl(uri);
-                                }
+                                await callContact(
+                                  context: context,
+                                  ref: ref,
+                                  phoneNumber: phoneNumber,
+                                  contactId: insight.contact.id,
+                                );
                               }
                             },
                             style: ElevatedButton.styleFrom(

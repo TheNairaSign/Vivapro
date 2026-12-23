@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vivapro/features/schedule_call/data/schedule_call.dart';
+import 'package:vivapro/components/show_flushbar_custom.dart';
+import 'package:vivapro/features/schedule_call/dom/call_times.dart';
 import 'package:vivapro/features/schedule_call/dom/schedule_call_manager.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorite_avatar.dart';
 
@@ -168,8 +170,13 @@ class RescheduleModal extends ConsumerWidget {
     if (date != null && context.mounted) {
       final time = await showTimePicker(
         context: context,
-        initialTime: TimeOfDay.now(),
+        initialTime: TimeOfDay.fromDateTime(nextCallSlot(DateTime.now())),
       );
+
+      if (time != null && context.mounted && hasPassed(date, time, DateTime.now())) {
+        showFlushbarCustom(context, 'Pick a later time', '${time.format(context)} has already passed today.');
+        return;
+      }
 
       if (time != null && context.mounted) {
         final updatedCall = scheduleCall.copyWith(

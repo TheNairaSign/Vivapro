@@ -110,7 +110,7 @@ class CallReminderScreen extends ConsumerWidget {
                     final phoneNumber = contact.phones.isNotEmpty ? contact.phones.first.number : null;
                     if (phoneNumber != null && contact.id != null) {
                       final interactionTracker = ref.read(interactionTrackerProvider);
-                      await interactionTracker.recordInteraction(contact.id!);
+                      await interactionTracker.recordOutgoingCall(contact.id!);
                       
                       // Delete the schedule after calling
                       await ref.read(scheduleCallManagerProvider).deleteSchedule(schedule.id);

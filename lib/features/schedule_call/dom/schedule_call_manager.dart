@@ -17,6 +17,11 @@ class ScheduleCallManager extends ScheduleCallDom {
 
   @override
   Future<Either<Failure, String>> scheduleCall(ScheduleCall call) async {
+    // New schedules arrive without an id. Ids are unique in Isar, so saving two
+    // with an empty one would replace the first.
+    if (call.id.isEmpty) {
+      call = call.copyWith(id: DateTime.now().microsecondsSinceEpoch.toString());
+    }
     final localResult = await local.scheduleCall(call);
 
     return localResult.fold((l) => left(l), (r) async {

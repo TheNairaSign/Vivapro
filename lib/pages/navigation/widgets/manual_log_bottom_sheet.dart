@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:vivapro/components/show_flushbar_custom.dart';
 import 'package:vivapro/features/activity/data/models/activity_log.dart';
+import 'package:vivapro/features/activity/domain/call_notes.dart';
 import 'package:vivapro/features/activity/presentation/bloc/activity_bloc.dart';
 import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/pages/navigation/widgets/contact_selection_container.dart';
@@ -33,16 +34,6 @@ class _ManualLogBottomSheetState extends State<ManualLogBottomSheet> {
     super.initState();
     _selectedContact = widget.contact;
   }
-
-  // Quick response options
-  final List<Map<String, dynamic>> _quickResponses = [
-    {'icon': Icons.coffee, 'label': 'Met for coffee', 'type': ActivityType.meeting},
-    {'icon': Icons.phone_callback, 'label': 'They called me', 'type': ActivityType.call},
-    {'icon': Icons.restaurant, 'label': 'Had lunch together', 'type': ActivityType.meeting},
-    {'icon': Icons.message, 'label': 'Sent a message', 'type': ActivityType.message},
-    {'icon': Icons.celebration, 'label': 'Celebrated together', 'type': ActivityType.meeting},
-    {'icon': Icons.handshake, 'label': 'Business meeting', 'type': ActivityType.meeting},
-  ];
 
   void _logQuickResponse(Map<String, dynamic> response) {
     if (_selectedContact == null) {
@@ -154,7 +145,7 @@ class _ManualLogBottomSheetState extends State<ManualLogBottomSheet> {
               ),
 
               QuickResponseGrid(
-                responses: _quickResponses,
+                responses: quickLogResponses,
                 onResponseTap: _logQuickResponse,
               ),
 

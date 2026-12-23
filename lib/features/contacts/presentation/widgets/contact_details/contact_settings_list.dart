@@ -1,12 +1,17 @@
 import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_contacts/models/contact/contact.dart';
+import 'package:intl/intl.dart';
+import 'package:vivapro/core/extensions/capitalization.dart';
 import 'package:vivapro/core/services/relationship_state_engine.dart';
 import 'package:vivapro/core/utils/format_date.dart';
 import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/contacts/presentation/pages/add_favorite_page.dart';
 import 'package:vivapro/features/schedule_call/data/schedule_call.dart';
+import 'package:vivapro/features/schedule_call/presentation/pages/schedule_call_page.dart';
+import 'package:vivapro/widgets/app_controls.dart';
 
+/// Tiles for the next call and, for favorites, how they're kept up with.
 class ContactSettingsList extends StatelessWidget {
   final Contact contact;
   final FavoriteContact? favorite;
@@ -21,205 +26,168 @@ class ContactSettingsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     final now = DateTime.now();
-
-    // 1. Find manual upcoming calls
-    final contactSchedules = scheduledCalls.where((c) {
-      return c.contact.id == contact.id || (contact.id != null && c.id == contact.id);
-    }).toList();
-
-    final upcomingManualCalls = contactSchedules
-        .where((c) => c.fullDateTime.isAfter(now))
-        .toList()
-      ..sort((a, b) => a.fullDateTime.compareTo(b.fullDateTime));
-
-    // 2. Get frequency-based next call date if favorite
-    DateTime? frequencyNextDate;
-    if (favorite != null) {
-      frequencyNextDate = RelationshipStateEngine.getNextCallDate(favorite!);
-    }
-
-    // 3. Determine display text
-    String nextCallSubtitle;
-    bool isReminderActive = false;
-
-    if (upcomingManualCalls.isNotEmpty) {
-      final nextManual = upcomingManualCalls.first;
-      nextCallSubtitle = 'Next: ${DateFunctions.formatDay(nextManual.date, now)} ${DateFunctions.formatTime(nextManual.time)}';
-      isReminderActive = true;
-    } else if (frequencyNextDate != null) {
-      final state = RelationshipStateEngine.calculateState(favorite!);
-      if (state == RelationshipState.overdue || state == RelationshipState.neverContacted) {
-        nextCallSubtitle = 'Next: Today';
-      } else {
-        nextCallSubtitle = 'Next: ${DateFunctions.formatDay(frequencyNextDate, now)}';
-      }
-      isReminderActive = state != RelationshipState.onTrack;
-    } else {
-      nextCallSubtitle = 'No calls scheduled';
-    }
-
+    final favorite = this.favorite;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
       children: [
         Text(
           'Settings & Reminders',
-          style: Theme.of(context)
-              .textTheme
-              .titleMedium
-              ?.copyWith(fontWeight: FontWeight.w600),
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
         ),
-        const SizedBox(height: 16),
-        Container(
-          decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(24),
+        if (favorite == null)
+          _nextCallTile(context, now)
+        else ...[
+          _TilePair(
+            _nextCallTile(context, now),
+            _SettingTile(
+              icon: EvaIcons.repeatOutline,
+              label: 'Frequency',
+              value: favorite.callFrequency.name.capitalize(),
+              onTap: () => _edit(context, FavoriteScrollSection.frequency),
+            ),
           ),
-          child: Column(
-            children: [
-              _buildSettingTile(
-                context: context,
-                icon: EvaIcons.bellOutline,
-                iconColor: Colors.orange,
-                title: 'Remind me to call',
-                subtitle: nextCallSubtitle,
-                hasSwitch: true,
-                switchValue: isReminderActive,
-              ),
-              if (favorite != null) ...[
-                _buildDivider(isDark),
-                _buildSettingTile(
-                  context: context,
-                  icon: EvaIcons.clockOutline,
-                  iconColor: Colors.blue,
-                  title: 'Call Frequency',
-                  subtitle: favorite!.callFrequency.name[0].toUpperCase() +
-                      favorite!.callFrequency.name.substring(1),
-                  hasArrow: true,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => AddFavoritePage(
-                          contact: contact,
-                          favoriteContact: favorite,
-                          initialScrollSection: FavoriteScrollSection.frequency,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-                _buildDivider(isDark),
-                _buildSettingTile(
-                  context: context,
-                  icon: EvaIcons.flashOutline,
-                  iconColor: Colors.purple,
-                  title: 'Priority Level',
-                  subtitle: favorite!.priority.name[0].toUpperCase() +
-                      favorite!.priority.name.substring(1),
-                  hasArrow: true,
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (context) => AddFavoritePage(
-                          contact: contact,
-                          favoriteContact: favorite,
-                          initialScrollSection: FavoriteScrollSection.priority,
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-              _buildDivider(isDark),
-              // _buildSettingTile(
-              //   context: context,
-              //   icon: EvaIcons.pinOutline,
-              //   iconColor: Colors.teal,
-              //   title: 'Live Location',
-              //   subtitle: 'Off',
-              //   hasSwitch: true,
-              //   switchValue: false,
-              // ),
-            ],
+          _TilePair(
+            _SettingTile(
+              icon: EvaIcons.flashOutline,
+              label: 'Priority',
+              value: favorite.priority.name.capitalize(),
+              onTap: () => _edit(context, FavoriteScrollSection.priority),
+            ),
+            _datesTile(context, favorite, now),
           ),
-        ),
+        ],
       ],
     );
   }
 
-  Widget _buildDivider(bool isDark) {
-    return Divider(
-      height: 1,
-      indent: 60,
-      endIndent: 16,
-      color: isDark ? Colors.grey[800] : Colors.grey[200],
+  /// Opens the planned call, or scheduling when there is none.
+  Widget _nextCallTile(BuildContext context, DateTime now) {
+    final planned = scheduledCalls
+        .where((c) => c.contact.id == contact.id && c.fullDateTime.isAfter(now))
+        .toList()
+      ..sort((a, b) => a.fullDateTime.compareTo(b.fullDateTime));
+    final next = planned.firstOrNull;
+
+    return _SettingTile(
+      icon: EvaIcons.bellOutline,
+      label: 'Next call',
+      value: next == null
+          ? _expectedCall(now)
+          : '${DateFunctions.formatDay(next.date, now)}, ${DateFunctions.formatTime(next.time)}',
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => ScheduleCallPage(contact: contact, scheduleCall: next)),
+      ),
     );
   }
 
-  Widget _buildSettingTile({
-    required BuildContext context,
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    String? subtitle,
-    bool hasSwitch = false,
-    bool switchValue = false,
-    bool hasArrow = false,
-    VoidCallback? onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconColor.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Colors.grey[500]),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          if (hasSwitch)
-            Switch(
-              value: switchValue,
-              onChanged: (value) {},
-              activeThumbColor: Colors.white,
-              activeTrackColor: Theme.of(context).colorScheme.primary,
-              inactiveThumbColor: Colors.white,
-              inactiveTrackColor: Colors.grey[300],
-              trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
-            ),
-          if (hasArrow)
-            Icon(EvaIcons.arrowIosForwardOutline,
-                color: Colors.grey[400], size: 18),
-        ],
+  /// When a call is due going by the favorite's frequency.
+  String _expectedCall(DateTime now) {
+    if (favorite == null) return 'Not planned';
+    final state = RelationshipStateEngine.calculateState(favorite!);
+    if (state == RelationshipState.overdue || state == RelationshipState.neverContacted) {
+      return 'Today';
+    }
+    return DateFunctions.formatDay(RelationshipStateEngine.getNextCallDate(favorite!), now);
+  }
+
+  /// Shows the nearest date; the rest are behind the tap.
+  Widget _datesTile(BuildContext context, FavoriteContact favorite, DateTime now) {
+    final dates = [...?favorite.importantDates]
+      ..sort((a, b) => a.nextOccurrence(now).compareTo(b.nextOccurrence(now)));
+    final nearest = dates.firstOrNull;
+    return _SettingTile(
+      icon: EvaIcons.giftOutline,
+      label: switch (dates.length) {
+        0 => 'Important dates',
+        1 => nearest!.label,
+        final count => '${nearest!.label} + ${count - 1} more',
+      },
+      value: nearest == null
+          ? 'Add a date'
+          : DateFormat('MMM d').format(DateTime(2000, nearest.month, nearest.day)),
+      onTap: () => _edit(context, FavoriteScrollSection.dates),
+    );
+  }
+
+  void _edit(BuildContext context, FavoriteScrollSection section) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => AddFavoritePage(
+          contact: contact,
+          favoriteContact: favorite,
+          initialScrollSection: section,
+        ),
       ),
-      )
+    );
+  }
+}
+
+/// Two tiles side by side, as tall as the taller one.
+class _TilePair extends StatelessWidget {
+  final Widget first;
+  final Widget second;
+  const _TilePair(this.first, this.second);
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 12,
+        children: [Expanded(child: first), Expanded(child: second)],
+      ),
+    );
+  }
+}
+
+class _SettingTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final String value;
+  final VoidCallback onTap;
+  const _SettingTile({
+    required this.icon,
+    required this.label,
+    required this.value,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surface,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AppIconTile(icon),
+              const SizedBox(height: 12),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

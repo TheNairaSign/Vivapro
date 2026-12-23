@@ -5,12 +5,12 @@ class BackupService {
 
   Future<void> enableBackup() async {
     final prefs = await SharedPreferences.getInstance();
-    prefs.setBool('backupEnabled', true);
+    await prefs.setBool('backupEnabled', true);
   }
 
   Future<void> disableBackup() async {
     final prefs = await SharedPreferences.getInstance();
-    prefs.setBool('backupEnabled', false);
+    await prefs.setBool('backupEnabled', false);
   }
 
   Future<bool> isBackupEnabled() async {
@@ -20,7 +20,7 @@ class BackupService {
 
   Future<void> setLastBackupTime(DateTime time) async {
     final prefs = await SharedPreferences.getInstance();
-    prefs.setString('lastBackupTime', time.toIso8601String());
+    await prefs.setString('lastBackupTime', time.toIso8601String());
   }
 
   Future<DateTime?> getLastBackupTime() async {

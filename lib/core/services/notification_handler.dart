@@ -24,12 +24,12 @@ class NotificationHandler {
   Future<void> _handleNotificationResponse(ReceivedAction action) async {
     final actionId = action.buttonKeyPressed;
 
-    if (action.payload?['type'] == 'checkup') {
+    if (const ['checkup', 'important_date'].contains(action.payload?['type'])) {
       final contactId = action.payload?['contactId'];
       if (actionId == 'call_now' && contactId != null) {
         await _handleCheckupCallNow(contactId);
       }
-      return; // a plain tap just opens the app on Home ("People to Call Today")
+      return; // a plain tap just opens the app on Home, which lists who is due
     }
 
     final payload = action.payload?['data'];
@@ -56,7 +56,7 @@ class NotificationHandler {
     
     if (phoneNumber != null && call.contact.id != null) {
       // Record the interaction
-      await interactionTracker.recordInteraction(call.contact.id!);
+      await interactionTracker.recordOutgoingCall(call.contact.id!);
       
       // Open phone dialer
       // No canLaunchUrl check: without a `tel` <queries> entry it returns false
@@ -75,7 +75,7 @@ class NotificationHandler {
     final phones = favorite?.contactDetails.phones ?? const [];
     if (favorite == null || phones.isEmpty) return;
 
-    await ref.read(interactionTrackerProvider).recordInteractionForContact(favorite);
+    await ref.read(interactionTrackerProvider).recordOutgoingCall(favorite.id);
     try {
       await launchUrl(Uri(scheme: 'tel', path: phones.first.number));
     } catch (e) {

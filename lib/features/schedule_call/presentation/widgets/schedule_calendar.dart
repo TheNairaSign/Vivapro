@@ -1,6 +1,7 @@
 import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:table_calendar/table_calendar.dart';
+import 'package:vivapro/core/services/important_dates_service.dart';
 import 'package:vivapro/features/events/data/calendar_event.dart';
 
 class ScheduleCalendar extends StatelessWidget {
@@ -109,6 +110,8 @@ class ScheduleCalendar extends StatelessWidget {
                 Color dotColor;
                 if (event is CalendarEvent) {
                   dotColor = event.color;
+                } else if (event is UpcomingDate) {
+                  dotColor = Theme.of(context).colorScheme.tertiary;
                 } else {
                   dotColor = Theme.of(context).colorScheme.primary;
                 }

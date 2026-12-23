@@ -1,8 +1,10 @@
+import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:vivapro/core/enums/contact_tags.dart';
 import 'package:vivapro/core/extensions/capitalization.dart';
 import 'package:vivapro/features/contacts/data/add_favorites_provider.dart';
+import 'package:vivapro/widgets/app_controls.dart';
 
 /// Optional "circle" picker on the add/edit favorite page.
 class TagSection extends StatelessWidget {
@@ -23,23 +25,17 @@ class TagSection extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Circle (optional)',
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w800,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 16),
+          const AppSectionHeader(icon: EvaIcons.peopleOutline, title: 'Circle (optional)'),
+          const SizedBox(height: 24),
           Wrap(
             spacing: 10,
-            runSpacing: 4,
+            runSpacing: 10,
             children: [
               for (final tag in ContactTags.values)
-                ChoiceChip(
-                  label: Text(tag.name.capitalize()),
+                AppChoiceChip(
+                  label: tag.name.capitalize(),
                   selected: favoritesProvider.tag == tag,
-                  onSelected: (_) => favoritesProvider.toggleTag(tag),
+                  onTap: () => favoritesProvider.toggleTag(tag),
                 ),
             ],
           ),

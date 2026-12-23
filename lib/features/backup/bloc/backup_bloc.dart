@@ -12,6 +12,8 @@ class BackupBloc extends Bloc<BackupEvent, BackupState> {
   }
 
   Future<void> onAutoBackupEvent(AutoBackupEvent event, Emitter<BackupState> emit) async {
+    // The sign-in screen can pause the app; leave a running backup or restore be.
+    if (state is BackupLoading || state is RestoreBackupLoading) return;
     final result = await backupWorker.autoBackup();
     result.fold(
       (l) => emit(BackupFailure(l.message)),

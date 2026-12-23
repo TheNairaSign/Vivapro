@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vivapro/features/schedule_call/data/schedule_call.dart';
+import 'package:vivapro/features/schedule_call/dom/call_times.dart';
 import 'package:vivapro/features/schedule_call/dom/schedule_call_manager.dart';
 import 'package:vivapro/features/schedule_call/presentation/bloc/schedule_call_bloc.dart';
 import 'package:vivapro/features/schedule_call/presentation/bloc/schedule_call_event.dart';
@@ -39,7 +40,17 @@ class _ScheduleCallPageState extends ConsumerState<ScheduleCallPage> {
       _selectedDate = today;
     }
     _selectedTime = widget.scheduleCall?.time ?? TimeOfDay.now();
+    _moveOutOfPast();
     _noteController = TextEditingController(text: widget.scheduleCall?.note ?? '');
+  }
+
+  /// Swaps a time that has passed for the next free half hour.
+  void _moveOutOfPast() {
+    final now = DateTime.now();
+    if (!hasPassed(_selectedDate, _selectedTime, now)) return;
+    final slot = nextCallSlot(now);
+    _selectedDate = DateUtils.dateOnly(slot);
+    _selectedTime = TimeOfDay.fromDateTime(slot);
   }
 
   @override
@@ -94,11 +105,13 @@ class _ScheduleCallPageState extends ConsumerState<ScheduleCallPage> {
                       onDateSelected: (date) {
                         setState(() {
                           _selectedDate = date;
+                          _moveOutOfPast();
                         });
                       },
                     ),
                     const SizedBox(height: 20),
                     TimeSelectionCard(
+                      date: _selectedDate,
                       selectedTime: _selectedTime,
                       onTimeSelected: (time) {
                         setState(() {
@@ -114,6 +127,16 @@ class _ScheduleCallPageState extends ConsumerState<ScheduleCallPage> {
                       height: 56,
                       child: ElevatedButton(
                         onPressed: () {
+                          // It may have passed while the page was open.
+                          if (hasPassed(_selectedDate, _selectedTime, DateTime.now())) {
+                            setState(_moveOutOfPast);
+                            showFlushbarCustom(
+                              context,
+                              'That time has passed',
+                              'Moved to ${_selectedTime.format(context)}. Check it and save again.',
+                            );
+                            return;
+                          }
                           final scheduleCall = ScheduleCall.create(
                             id: widget.scheduleCall?.id ?? '',
                             contact: widget.contact,

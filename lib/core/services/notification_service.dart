@@ -2,7 +2,9 @@ import 'dart:convert';
 import 'dart:async';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:vivapro/core/services/checkup_reminder_service.dart';
+import 'package:vivapro/core/services/important_dates_service.dart';
 import 'package:vivapro/features/events/data/calendar_event.dart';
 import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/schedule_call/data/schedule_call.dart';
@@ -53,6 +55,16 @@ class NotificationService {
           channelKey: checkupChannelKey,
           channelName: 'Check-up Reminders',
           channelDescription: 'Reminders on the days you chose to check in with someone',
+          defaultColor: const Color(0xFF9D50BB),
+          ledColor: Colors.white,
+          importance: NotificationImportance.High,
+          channelShowBadge: true,
+          playSound: true,
+        ),
+        NotificationChannel(
+          channelKey: datesChannelKey,
+          channelName: 'Birthdays & Important Dates',
+          channelDescription: "Reminders for your favorites' birthdays and other dates",
           defaultColor: const Color(0xFF9D50BB),
           ledColor: Colors.white,
           importance: NotificationImportance.High,
@@ -236,6 +248,54 @@ class NotificationService {
       );
     }
     debugPrint('Booked ${slots.length} check-up reminder(s)');
+  }
+
+  static const datesChannelKey = 'important_dates_channel';
+
+  /// Replaces every birthday and important-date reminder with [reminders].
+  Future<void> replaceDateReminders(List<DateReminder> reminders) async {
+    await AwesomeNotifications().cancelSchedulesByChannelKey(datesChannelKey);
+
+    for (final (i, reminder) in reminders.indexed) {
+      final (title, body) = dateReminderText(reminder);
+      final contact = reminder.upcoming.contact;
+      await AwesomeNotifications().createNotification(
+        content: NotificationContent(
+          id: 7300 + i,
+          channelKey: datesChannelKey,
+          title: title,
+          body: body,
+          notificationLayout: NotificationLayout.Default,
+          payload: {'type': 'important_date', 'contactId': contact.id},
+        ),
+        actionButtons: [
+          if (reminder.daysBefore == 0 && contact.contactDetails.phones.isNotEmpty)
+            NotificationActionButton(
+              key: 'call_now',
+              label: 'Call Now',
+              actionType: ActionType.Default,
+            ),
+        ],
+        schedule: NotificationCalendar.fromDate(date: reminder.fireAt, allowWhileIdle: true),
+      );
+    }
+    debugPrint('Booked ${reminders.length} important-date reminder(s)');
+  }
+
+  static (String title, String body) dateReminderText(DateReminder reminder) {
+    final upcoming = reminder.upcoming;
+    final milestone = upcoming.milestone;
+    if (reminder.daysBefore == 0) {
+      return (
+        '${upcoming.title} is today',
+        [if (milestone != null) '${toBeginningOfSentenceCase(milestone)}.', 'A good day to call.'].join(' '),
+      );
+    }
+    final days = reminder.daysBefore == 1 ? 'tomorrow' : 'in ${reminder.daysBefore} days';
+    return (
+      '${upcoming.title} is $days',
+      [DateFormat('EEEE, MMMM d').format(upcoming.occurrence), ?milestone].join(' · '),
+    );
   }
 
   static String _joinNames(List<FavoriteContact> contacts) {

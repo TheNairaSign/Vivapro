@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:vivapro/core/enums/call_frequency.dart';
 import 'package:vivapro/core/enums/contact_tags.dart';
 import 'package:vivapro/core/enums/priority.dart';
+import 'package:vivapro/features/contacts/data/important_date.dart';
 
 class AddFavoritesProvider extends ChangeNotifier {
   CallFrequency _callFrequency = CallFrequency.daily;
@@ -23,6 +24,30 @@ class AddFavoritesProvider extends ChangeNotifier {
   /// Day(s) of month (1-31) selected for monthly/custom checkups.
   List<int> _checkupMonthDays = [];
   List<int> get checkupMonthDays => List.unmodifiable(_checkupMonthDays);
+
+  /// Null until dates are found or added; see `FavoriteContact.importantDates`.
+  List<ImportantDate>? _importantDates;
+  List<ImportantDate>? get importantDates => _importantDates;
+
+  /// Adds [date], or replaces the one at [index].
+  void saveImportantDate(ImportantDate date, {int? index}) {
+    final dates = [...?_importantDates];
+    index == null ? dates.add(date) : dates[index] = date;
+    _importantDates = dates;
+    notifyListeners();
+  }
+
+  void removeImportantDate(int index) {
+    _importantDates = [...?_importantDates]..removeAt(index);
+    notifyListeners();
+  }
+
+  /// Offers dates found on the phone contact, unless the user got there first.
+  void suggestImportantDates(List<ImportantDate> dates) {
+    if (_importantDates != null || dates.isEmpty) return;
+    _importantDates = dates;
+    notifyListeners();
+  }
 
   void updateCallPriority(CallPriority priority) {
     _callPriority = priority;
@@ -81,11 +106,13 @@ class AddFavoritesProvider extends ChangeNotifier {
     List<int>? checkupMonthDays,
     DateTime? createdAt,
     ContactTags? tag,
+    List<ImportantDate>? importantDates,
   }) {
     _callFrequency = frequency ?? CallFrequency.daily;
     _callPriority = priority ?? CallPriority.medium;
     _profilePhotoUrl = photoUrl;
     _tag = tag;
+    _importantDates = importantDates;
 
     // Legacy favorites saved before this feature have no stored days: default
     // from when the contact was originally favorited, not "today", so editing

@@ -5,6 +5,7 @@ import 'package:isar/isar.dart';
 import 'package:vivapro/core/enums/call_frequency.dart';
 import 'package:vivapro/core/enums/contact_tags.dart';
 import 'package:vivapro/core/enums/priority.dart';
+import 'package:vivapro/features/contacts/data/important_date.dart';
 
 part 'favorite_contact.g.dart';
 
@@ -45,6 +46,10 @@ class FavoriteContact {
   @Enumerated(EnumType.name)
   final ContactTags? tag;
 
+  /// Birthdays and other yearly dates. Null until some are found or added;
+  /// empty once the user has removed them all, so they aren't imported again.
+  final List<ImportantDate>? importantDates;
+
   @ignore
   late final Contact contactDetails;
 
@@ -62,6 +67,7 @@ class FavoriteContact {
     this.checkupWeekdays,
     this.checkupMonthDays,
     this.tag,
+    this.importantDates,
   }) : contactDetails = Contact.fromJson(jsonDecode(contactDetailsJson));
 
   /// Factory constructor to create a FavoriteContact from a Contact object
@@ -79,6 +85,7 @@ class FavoriteContact {
     List<int>? checkupWeekdays,
     List<int>? checkupMonthDays,
     ContactTags? tag,
+    List<ImportantDate>? importantDates,
   }) {
     return FavoriteContact(
       isarId: isarId,
@@ -94,6 +101,7 @@ class FavoriteContact {
       checkupWeekdays: checkupWeekdays,
       checkupMonthDays: checkupMonthDays,
       tag: tag,
+      importantDates: importantDates,
     );
   }
 
@@ -111,6 +119,7 @@ class FavoriteContact {
       'checkupWeekdays': checkupWeekdays,
       'checkupMonthDays': checkupMonthDays,
       'tag': tag?.name,
+      'importantDates': importantDates?.map((d) => d.toJson()).toList(),
     };
   }
 
@@ -142,10 +151,13 @@ class FavoriteContact {
       checkupWeekdays: (map['checkupWeekdays'] as List?)?.cast<int>(),
       checkupMonthDays: (map['checkupMonthDays'] as List?)?.cast<int>(),
       tag: ContactTags.values.asNameMap()[map['tag']],
+      importantDates: ImportantDate.listFromJson(map['importantDates']),
     );
   }
 
+  /// Set [clearLastInteraction] to reset [lastInteractionAt] to null.
   FavoriteContact copyWith({
+    bool clearLastInteraction = false,
     Id? isarId,
     String? id,
     String? inAppUserId,
@@ -159,6 +171,7 @@ class FavoriteContact {
     List<int>? checkupWeekdays,
     List<int>? checkupMonthDays,
     ContactTags? tag,
+    List<ImportantDate>? importantDates,
   }) {
     return FavoriteContact(
       isarId: isarId ?? this.isarId,
@@ -166,7 +179,7 @@ class FavoriteContact {
       inAppUserId: inAppUserId ?? this.inAppUserId,
       priority: priority ?? this.priority,
       callFrequency: callFrequency ?? this.callFrequency,
-      lastInteractionAt: lastInteractionAt ?? this.lastInteractionAt,
+      lastInteractionAt: clearLastInteraction ? null : lastInteractionAt ?? this.lastInteractionAt,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       contactDetailsJson: contactDetailsJson ?? this.contactDetailsJson,
@@ -174,6 +187,7 @@ class FavoriteContact {
       checkupWeekdays: checkupWeekdays ?? this.checkupWeekdays,
       checkupMonthDays: checkupMonthDays ?? this.checkupMonthDays,
       tag: tag ?? this.tag,
+      importantDates: importantDates ?? this.importantDates,
     );
   }
 
@@ -191,6 +205,7 @@ class FavoriteContact {
       'checkupWeekdays': checkupWeekdays,
       'checkupMonthDays': checkupMonthDays,
       'tag': tag?.name,
+      'importantDates': importantDates?.map((d) => d.toJson()).toList(),
     };
   }
 
@@ -214,6 +229,7 @@ class FavoriteContact {
       checkupWeekdays: (json['checkupWeekdays'] as List?)?.cast<int>(),
       checkupMonthDays: (json['checkupMonthDays'] as List?)?.cast<int>(),
       tag: ContactTags.values.asNameMap()[json['tag']],
+      importantDates: ImportantDate.listFromJson(json['importantDates']),
     );
   }
 }

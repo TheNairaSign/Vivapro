@@ -17,53 +17,58 @@ const ActivityLogSchema = CollectionSchema(
   name: r'ActivityLog',
   id: -3240605868618876905,
   properties: {
-    r'contactId': PropertySchema(
+    r'answered': PropertySchema(
       id: 0,
+      name: r'answered',
+      type: IsarType.bool,
+    ),
+    r'contactId': PropertySchema(
+      id: 1,
       name: r'contactId',
       type: IsarType.string,
     ),
     r'contactName': PropertySchema(
-      id: 1,
+      id: 2,
       name: r'contactName',
       type: IsarType.string,
     ),
     r'durationSeconds': PropertySchema(
-      id: 2,
+      id: 3,
       name: r'durationSeconds',
       type: IsarType.long,
     ),
     r'favoriteDetailsJson': PropertySchema(
-      id: 3,
+      id: 4,
       name: r'favoriteDetailsJson',
       type: IsarType.string,
     ),
     r'isIncoming': PropertySchema(
-      id: 4,
+      id: 5,
       name: r'isIncoming',
       type: IsarType.bool,
     ),
     r'isManual': PropertySchema(
-      id: 5,
+      id: 6,
       name: r'isManual',
       type: IsarType.bool,
     ),
     r'notes': PropertySchema(
-      id: 6,
+      id: 7,
       name: r'notes',
       type: IsarType.string,
     ),
     r'phoneNumber': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'phoneNumber',
       type: IsarType.string,
     ),
     r'timestamp': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'timestamp',
       type: IsarType.dateTime,
     ),
     r'type': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'type',
       type: IsarType.string,
       enumMap: _ActivityLogtypeEnumValueMap,
@@ -146,16 +151,17 @@ void _activityLogSerialize(
   List<int> offsets,
   Map<Type, List<int>> allOffsets,
 ) {
-  writer.writeString(offsets[0], object.contactId);
-  writer.writeString(offsets[1], object.contactName);
-  writer.writeLong(offsets[2], object.durationSeconds);
-  writer.writeString(offsets[3], object.favoriteDetailsJson);
-  writer.writeBool(offsets[4], object.isIncoming);
-  writer.writeBool(offsets[5], object.isManual);
-  writer.writeString(offsets[6], object.notes);
-  writer.writeString(offsets[7], object.phoneNumber);
-  writer.writeDateTime(offsets[8], object.timestamp);
-  writer.writeString(offsets[9], object.type.name);
+  writer.writeBool(offsets[0], object.answered);
+  writer.writeString(offsets[1], object.contactId);
+  writer.writeString(offsets[2], object.contactName);
+  writer.writeLong(offsets[3], object.durationSeconds);
+  writer.writeString(offsets[4], object.favoriteDetailsJson);
+  writer.writeBool(offsets[5], object.isIncoming);
+  writer.writeBool(offsets[6], object.isManual);
+  writer.writeString(offsets[7], object.notes);
+  writer.writeString(offsets[8], object.phoneNumber);
+  writer.writeDateTime(offsets[9], object.timestamp);
+  writer.writeString(offsets[10], object.type.name);
 }
 
 ActivityLog _activityLogDeserialize(
@@ -165,16 +171,17 @@ ActivityLog _activityLogDeserialize(
   Map<Type, List<int>> allOffsets,
 ) {
   final object = ActivityLog(
-    contactId: reader.readString(offsets[0]),
-    contactName: reader.readString(offsets[1]),
-    durationSeconds: reader.readLongOrNull(offsets[2]),
-    favoriteDetailsJson: reader.readStringOrNull(offsets[3]),
-    isIncoming: reader.readBoolOrNull(offsets[4]) ?? false,
-    isManual: reader.readBoolOrNull(offsets[5]) ?? false,
-    notes: reader.readStringOrNull(offsets[6]),
-    phoneNumber: reader.readStringOrNull(offsets[7]),
-    timestamp: reader.readDateTime(offsets[8]),
-    type: _ActivityLogtypeValueEnumMap[reader.readStringOrNull(offsets[9])] ??
+    answered: reader.readBoolOrNull(offsets[0]),
+    contactId: reader.readString(offsets[1]),
+    contactName: reader.readString(offsets[2]),
+    durationSeconds: reader.readLongOrNull(offsets[3]),
+    favoriteDetailsJson: reader.readStringOrNull(offsets[4]),
+    isIncoming: reader.readBoolOrNull(offsets[5]) ?? false,
+    isManual: reader.readBoolOrNull(offsets[6]) ?? false,
+    notes: reader.readStringOrNull(offsets[7]),
+    phoneNumber: reader.readStringOrNull(offsets[8]),
+    timestamp: reader.readDateTime(offsets[9]),
+    type: _ActivityLogtypeValueEnumMap[reader.readStringOrNull(offsets[10])] ??
         ActivityType.call,
   );
   object.id = id;
@@ -189,24 +196,26 @@ P _activityLogDeserializeProp<P>(
 ) {
   switch (propertyId) {
     case 0:
-      return (reader.readString(offset)) as P;
+      return (reader.readBoolOrNull(offset)) as P;
     case 1:
       return (reader.readString(offset)) as P;
     case 2:
-      return (reader.readLongOrNull(offset)) as P;
+      return (reader.readString(offset)) as P;
     case 3:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readLongOrNull(offset)) as P;
     case 4:
-      return (reader.readBoolOrNull(offset) ?? false) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 5:
       return (reader.readBoolOrNull(offset) ?? false) as P;
     case 6:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readBoolOrNull(offset) ?? false) as P;
     case 7:
       return (reader.readStringOrNull(offset)) as P;
     case 8:
-      return (reader.readDateTime(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 9:
+      return (reader.readDateTime(offset)) as P;
+    case 10:
       return (_ActivityLogtypeValueEnumMap[reader.readStringOrNull(offset)] ??
           ActivityType.call) as P;
     default:
@@ -464,6 +473,34 @@ extension ActivityLogQueryWhere
 
 extension ActivityLogQueryFilter
     on QueryBuilder<ActivityLog, ActivityLog, QFilterCondition> {
+  QueryBuilder<ActivityLog, ActivityLog, QAfterFilterCondition>
+      answeredIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'answered',
+      ));
+    });
+  }
+
+  QueryBuilder<ActivityLog, ActivityLog, QAfterFilterCondition>
+      answeredIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'answered',
+      ));
+    });
+  }
+
+  QueryBuilder<ActivityLog, ActivityLog, QAfterFilterCondition> answeredEqualTo(
+      bool? value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'answered',
+        value: value,
+      ));
+    });
+  }
+
   QueryBuilder<ActivityLog, ActivityLog, QAfterFilterCondition>
       contactIdEqualTo(
     String value, {
@@ -1536,6 +1573,18 @@ extension ActivityLogQueryLinks
 
 extension ActivityLogQuerySortBy
     on QueryBuilder<ActivityLog, ActivityLog, QSortBy> {
+  QueryBuilder<ActivityLog, ActivityLog, QAfterSortBy> sortByAnswered() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'answered', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActivityLog, ActivityLog, QAfterSortBy> sortByAnsweredDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'answered', Sort.desc);
+    });
+  }
+
   QueryBuilder<ActivityLog, ActivityLog, QAfterSortBy> sortByContactId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'contactId', Sort.asc);
@@ -1662,6 +1711,18 @@ extension ActivityLogQuerySortBy
 
 extension ActivityLogQuerySortThenBy
     on QueryBuilder<ActivityLog, ActivityLog, QSortThenBy> {
+  QueryBuilder<ActivityLog, ActivityLog, QAfterSortBy> thenByAnswered() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'answered', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ActivityLog, ActivityLog, QAfterSortBy> thenByAnsweredDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'answered', Sort.desc);
+    });
+  }
+
   QueryBuilder<ActivityLog, ActivityLog, QAfterSortBy> thenByContactId() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'contactId', Sort.asc);
@@ -1800,6 +1861,12 @@ extension ActivityLogQuerySortThenBy
 
 extension ActivityLogQueryWhereDistinct
     on QueryBuilder<ActivityLog, ActivityLog, QDistinct> {
+  QueryBuilder<ActivityLog, ActivityLog, QDistinct> distinctByAnswered() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'answered');
+    });
+  }
+
   QueryBuilder<ActivityLog, ActivityLog, QDistinct> distinctByContactId(
       {bool caseSensitive = true}) {
     return QueryBuilder.apply(this, (query) {
@@ -1874,6 +1941,12 @@ extension ActivityLogQueryProperty
   QueryBuilder<ActivityLog, int, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<ActivityLog, bool?, QQueryOperations> answeredProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'answered');
     });
   }
 

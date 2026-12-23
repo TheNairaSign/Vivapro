@@ -1,22 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
-import 'package:vivapro/components/show_flushbar_custom.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vivapro/core/services/important_dates_service.dart';
 import 'package:vivapro/core/services/navigator_service.dart';
 import 'package:vivapro/core/services/pending_call_service.dart';
+import 'package:vivapro/features/activity/presentation/widgets/call_outcome_sheet.dart';
 import 'package:vivapro/features/backup/bloc/backup_bloc.dart';
 import 'package:vivapro/features/backup/bloc/backup_event.dart';
-import 'package:vivapro/pages/navigation/widgets/manual_log_bottom_sheet.dart';
+import 'package:vivapro/features/contacts/data/favorite_cache_service.dart';
 
-class LifecycleManager extends StatefulWidget {
+class LifecycleManager extends ConsumerStatefulWidget {
   final Widget child;
   const LifecycleManager({super.key, required this.child});
 
   @override
-  State<LifecycleManager> createState() => _LifecycleManagerState();
+  ConsumerState<LifecycleManager> createState() => _LifecycleManagerState();
 }
 
-class _LifecycleManagerState extends State<LifecycleManager> with WidgetsBindingObserver {
+class _LifecycleManagerState extends ConsumerState<LifecycleManager> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
@@ -40,60 +42,42 @@ class _LifecycleManagerState extends State<LifecycleManager> with WidgetsBinding
     }
   }
 
-  void _handleAppResumed() async {
+  /// How long after placing a call to still ask about it. Long enough for the
+  /// call itself, since returning to the app is usually what ends it.
+  static const _askWithin = Duration(hours: 2);
+
+  Future<void> _handleAppResumed() async {
+    ref.read(importantDatesServiceProvider).refresh();
+
     final pendingCallService = PendingCallService();
     final pendingCall = await pendingCallService.getPendingCall();
+    if (pendingCall == null) return;
+    await pendingCallService.clearPendingCall();
 
-    if (pendingCall != null) {
-      final timestamp = DateTime.fromMillisecondsSinceEpoch(pendingCall['timestamp']);
-      final now = DateTime.now();
-      final difference = now.difference(timestamp);
+    final placedAt = DateTime.fromMillisecondsSinceEpoch(pendingCall['timestamp']);
+    if (DateTime.now().difference(placedAt) > _askWithin) return;
 
-      // Only show banner if the call was initiated in the last 5 minutes
-      if (difference.inMinutes < 5) {
-        await pendingCallService.clearPendingCall();
-        final contact = await FlutterContacts.get(pendingCall['contactId']);
+    final String contactId = pendingCall['contactId'];
+    final favorite = await ref.read(favoriteCacheServiceProvider).getFavoriteById(contactId);
+    final name = favorite?.contactDetails.displayName ??
+        (await FlutterContacts.get(contactId))?.displayName;
+    final navContext = navigatorKey.currentContext;
+    if (name == null || navContext == null || !navContext.mounted) return;
 
-        if (contact != null && navigatorKey.currentContext!.mounted) {
-          final navigatorState = navigatorKey.currentState;
-          if (navigatorState == null) return;
-          final navContext = navigatorState.context;
-
-          showFlushbarCustom(
-            navContext,
-            'Log Call?',
-            'Log your recent call with ${contact.displayName}?',
-            duration: const Duration(seconds: 10),
-            mainButton: Row(
-              children: [
-                TextButton(
-                  onPressed: () {
-                    navigatorState.pop();
-                    showModalBottomSheet(
-                      context: navContext,
-                      isScrollControlled: true,
-                      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-                      builder: (context) => ManualLogBottomSheet(
-                        contact: contact,
-                        existingActivityId: pendingCall['activityId'],
-                      ),
-                    );
-                  },
-                  child: const Text('Yes'),
-                ),
-                TextButton(
-                  onPressed: () => navigatorState.pop(),
-                  child: Text('No', style: TextStyle(color: Theme.of(navContext).colorScheme.onSurfaceVariant)),
-                ),
-              ],
-            ),
-          );
-        }
-      } else {
-        // Clear the pending call if it's too old
-        await pendingCallService.clearPendingCall();
-      }
-    }
+    showModalBottomSheet(
+      context: navContext,
+      isScrollControlled: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => CallOutcomeSheet(
+        contactId: contactId,
+        contactName: name,
+        activityId: pendingCall['activityId'],
+        favorite: favorite,
+      ),
+    );
   }
 
   @override

@@ -23,7 +23,7 @@ class RelationshipHealthUtils {
 
     for (final favorite in favorites) {
       final favoriteActivities = activities
-          .where((a) => a.contactId == favorite.id && a.timestamp.isAfter(startDate))
+          .where((a) => a.contactId == favorite.id && !a.isUnanswered && a.timestamp.isAfter(startDate))
           .toList();
 
       final targetDays = getTargetDaysForFrequency(favorite.callFrequency);

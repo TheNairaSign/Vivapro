@@ -2,8 +2,14 @@ import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show toBeginningOfSentenceCase;
 import 'package:table_calendar/table_calendar.dart';
+import 'package:vivapro/core/services/important_dates_service.dart';
 import 'package:vivapro/core/utils/format_date.dart';
+import 'package:vivapro/features/contacts/data/favorite_contact.dart';
+import 'package:vivapro/features/contacts/presentation/pages/contact_details_page.dart' show favoritesStreamProvider;
+import 'package:vivapro/features/contacts/presentation/widgets/important_date_card.dart';
 import 'package:vivapro/features/events/data/calendar_event.dart';
 import 'package:vivapro/features/events/presentation/bloc/calendar_event_bloc.dart';
 import 'package:vivapro/features/events/presentation/bloc/calendar_event_event.dart';
@@ -21,17 +27,20 @@ import 'package:vivapro/pages/contact_picker_page.dart';
 import 'package:vivapro/pages/home/widgets/upcoming_reminder_card.dart';
 import 'package:vivapro/widgets/custom_back_button.dart';
 
-class ScheduledCalendarPage extends StatefulWidget {
+class ScheduledCalendarPage extends ConsumerStatefulWidget {
   const ScheduledCalendarPage({super.key});
 
   @override
-  State<ScheduledCalendarPage> createState() => _ScheduledCalendarPageState();
+  ConsumerState<ScheduledCalendarPage> createState() => _ScheduledCalendarPageState();
 }
 
-class _ScheduledCalendarPageState extends State<ScheduledCalendarPage> {
+class _ScheduledCalendarPageState extends ConsumerState<ScheduledCalendarPage> {
   DateTime _focusedDay = DateTime.now();
   DateTime? _selectedDay;
   CalendarFormat _calendarFormat = CalendarFormat.twoWeeks;
+
+  /// Their birthdays and other dates are shown with the calls and events.
+  List<FavoriteContact> _favorites = const [];
 
   @override
   void initState() {
@@ -58,7 +67,7 @@ class _ScheduledCalendarPageState extends State<ScheduledCalendarPage> {
   List<dynamic> _getEventsForDay(DateTime day, List<ScheduleCall> allCalls, List<CalendarEvent> allEvents) {
     final calls = allCalls.where((call) => isSameDay(call.date, day)).toList();
     final events = allEvents.where((event) => isSameDay(event.date, day)).toList();
-    return [...calls, ...events];
+    return [...datesOn(_favorites, day), ...calls, ...events];
   }
 
   void _onDaySelected(DateTime selectedDay, DateTime focusedDay, List<ScheduleCall> allCalls, List<CalendarEvent> allEvents) {
@@ -145,6 +154,7 @@ class _ScheduledCalendarPageState extends State<ScheduledCalendarPage> {
 
   @override
   Widget build(BuildContext context) {
+    _favorites = ref.watch(favoritesStreamProvider).valueOrNull ?? const [];
     return Scaffold(
       appBar: AppBar(
         title: Text(
@@ -255,7 +265,12 @@ class _ScheduledCalendarPageState extends State<ScheduledCalendarPage> {
                               separatorBuilder: (context, index) => const SizedBox(height: 12),
                               itemBuilder: (context, index) {
                                 final item = selectedEvents[index];
-                                if (item is ScheduleCall) {
+                                if (item is UpcomingDate) {
+                                  return ImportantDateCard(
+                                    item: item,
+                                    subtitle: toBeginningOfSentenceCase(item.milestone ?? 'Every year'),
+                                  );
+                                } else if (item is ScheduleCall) {
                                   return UpcomingReminderCard(call: item);
                                 } else {
                                   return EventCard(event: item as CalendarEvent);

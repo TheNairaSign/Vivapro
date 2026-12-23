@@ -1,15 +1,21 @@
+import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_contacts/models/contact/contact.dart';
+import 'package:flutter_contacts/flutter_contacts.dart';
+import 'package:vivapro/core/enums/contact_tags.dart';
+import 'package:vivapro/core/extensions/capitalization.dart';
 import 'package:vivapro/widgets/text_avatar.dart';
 
 class ContactProfileHeader extends StatelessWidget {
   final Contact contact;
 
-  const ContactProfileHeader({super.key, required this.contact});
+
+  /// The favorite's circle; null when none is set or it isn't a favorite.
+  final ContactTags? tag;
+
+  const ContactProfileHeader({super.key, required this.contact, this.tag});
 
   @override
-  Widget build(BuildContext context) {  
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+  Widget build(BuildContext context) {
     return Column(
       children: [
         Stack(
@@ -50,56 +56,78 @@ class ContactProfileHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
           children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.blue.withValues(alpha: 0.15),
-                borderRadius: BorderRadius.circular(12),
+            if (tag != null)
+              _HeaderTag(
+                label: tag!.name.capitalize(),
+                icon: EvaIcons.peopleOutline,
+                color: Theme.of(context).colorScheme.primary,
               ),
-              child: Text(
-                'CLOSE FRIEND',
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: Colors.blue,
-                  fontSize: 10
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
             if (contact.phones.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.grey.withValues(alpha: 0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.phone_android,
-                      size: 12,
-                      color: isDark ? Colors.grey[400] : Colors.grey[700],
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Mobile',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: isDark ? Colors.grey[400] : Colors.grey[700],
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
+              _HeaderTag(
+                label: phoneLabelText(contact.phones.first.label),
+                icon: EvaIcons.phoneOutline,
+                color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.6),
               ),
           ],
         ),
       ],
+    );
+  }
+}
+
+/// How the phone's contacts label a number, e.g. "Mobile" or "Work fax".
+String phoneLabelText(Label<PhoneLabel> label) {
+  final custom = label.customLabel?.trim() ?? '';
+  return switch (label.label) {
+    PhoneLabel.custom => custom.isEmpty ? 'Phone' : custom.capitalize(),
+    PhoneLabel.iPhone => 'iPhone',
+    PhoneLabel.appleWatch => 'Apple Watch',
+    PhoneLabel.isdn || PhoneLabel.mms => label.label.name.toUpperCase(),
+    PhoneLabel.ttyTdd => 'TTY/TDD',
+    // "workFax" -> "Work fax"
+    final other => other.name
+        .replaceAllMapped(RegExp('[A-Z]'), (m) => ' ${m[0]!.toLowerCase()}')
+        .capitalize(),
+  };
+}
+
+class _HeaderTag extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final Color color;
+  const _HeaderTag({required this.label, required this.icon, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 6,
+        children: [
+          Icon(icon, size: 14, color: color),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w600,
+                  ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

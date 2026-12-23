@@ -4,16 +4,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart' hide Provider;
 import 'package:isar/isar.dart';
 import 'package:provider/provider.dart';
 import 'package:vivapro/core/enums/call_frequency.dart';
+import 'package:vivapro/core/services/important_dates_service.dart';
 import 'package:vivapro/features/contacts/data/add_favorites_provider.dart';
 import 'package:vivapro/features/contacts/data/favorite_cache_service.dart';
 import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorites/frequency_container.dart';
+import 'package:vivapro/features/contacts/presentation/widgets/favorites/important_dates_section.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorites/profile_details_section.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorites/profile_uploader_section.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorites/tag_section.dart';
 import 'package:vivapro/components/show_flushbar_custom.dart';
 
-enum FavoriteScrollSection { frequency, priority }
+enum FavoriteScrollSection { frequency, priority, dates }
 
 class AddFavoritePage extends ConsumerStatefulWidget {
   const AddFavoritePage({
@@ -39,6 +41,7 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
   final _scrollController = ScrollController();
   final _frequencyKey = GlobalKey();
   final _priorityKey = GlobalKey();
+  final _datesKey = GlobalKey();
 
   @override
   void initState() {
@@ -62,10 +65,13 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
             checkupMonthDays: widget.favoriteContact!.checkupMonthDays,
             createdAt: widget.favoriteContact!.createdAt,
             tag: widget.favoriteContact!.tag,
+            importantDates: widget.favoriteContact!.importantDates,
           );
         } else {
           favoritesProvider.initialize(); // Reset to defaults for new favorites
         }
+
+        _suggestDates(favoritesProvider);
 
         // Handle initial scroll
         if (widget.initialScrollSection != null) {
@@ -76,7 +82,11 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
   }
 
   void _scrollToSection(FavoriteScrollSection section) {
-    final key = section == FavoriteScrollSection.frequency ? _frequencyKey : _priorityKey;
+    final key = switch (section) {
+      FavoriteScrollSection.frequency => _frequencyKey,
+      FavoriteScrollSection.priority => _priorityKey,
+      FavoriteScrollSection.dates => _datesKey,
+    };
     final context = key.currentContext;
     if (context != null) {
       Scrollable.ensureVisible(
@@ -85,6 +95,14 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
         curve: Curves.easeInOut,
       );
     }
+  }
+
+  /// Fills in a birthday already saved in the phone's contacts.
+  Future<void> _suggestDates(AddFavoritesProvider provider) async {
+    final id = widget.contact.id;
+    if (id == null || provider.importantDates != null) return;
+    final dates = await readContactDates(id);
+    if (mounted && dates != null) provider.suggestImportantDates(dates);
   }
 
   Future<void> _checkIfAlreadyFavorite() async {
@@ -135,6 +153,7 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
           checkupWeekdays: favoritesProvider.checkupWeekdays,
           checkupMonthDays: favoritesProvider.checkupMonthDays,
           tag: favoritesProvider.tag,
+          importantDates: favoritesProvider.importantDates,
         ),
       );
 
@@ -224,6 +243,8 @@ class _AddFavoritePageState extends ConsumerState<AddFavoritePage> {
                   ProfileDetailsSection(nameController: _nameController, phoneController: _phoneController),
                   const SizedBox(height: 25),
                   const TagSection(),
+                  const SizedBox(height: 25),
+                  ImportantDatesSection(key: _datesKey),
                   const SizedBox(height: 25),
                   FrequencyContainer(
                     frequencyKey: _frequencyKey,

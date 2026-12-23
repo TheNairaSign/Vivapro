@@ -44,6 +44,10 @@ class ActivityLog {
   /// Whether this was logged manually by the user
   final bool isManual;
 
+  /// Whether they picked up. Null when unknown: not a call, or the user never
+  /// said.
+  final bool? answered;
+
   ActivityLog({
     required this.contactId,
     required this.contactName,
@@ -56,6 +60,7 @@ class ActivityLog {
     FavoriteContact? favoriteContact,
     this.isIncoming = false,
     this.isManual = false,
+    this.answered,
   })  : favoriteDetailsJson = favoriteDetailsJson ??
             (favoriteContact != null
                 ? jsonEncode(favoriteContact.toJson())
@@ -94,8 +99,10 @@ class ActivityLog {
   }
 
   /// Getters for UI convenience
+  /// A call that never became a conversation, so it doesn't count as contact.
   @ignore
-  bool get isMissed => type == ActivityType.call && !isIncoming && (durationSeconds == null || durationSeconds == 0);
+  bool get isUnanswered =>
+      type == ActivityType.call && (answered == false || (answered == null && durationSeconds == 0));
 
   @ignore
   String get formattedDuration {
@@ -114,6 +121,7 @@ class ActivityLog {
     return remainingMinutes > 0 ? '${hours}h ${remainingMinutes}m' : '${hours}h';
   }
 
+  /// Keeps [id], so saving the copy updates the same log.
   ActivityLog copyWith({
     String? contactId,
     String? contactName,
@@ -126,6 +134,7 @@ class ActivityLog {
     String? notes,
     bool? isIncoming,
     bool? isManual,
+    bool? answered,
   }) {
     return ActivityLog(
       contactId: contactId ?? this.contactId,
@@ -138,7 +147,8 @@ class ActivityLog {
       notes: notes ?? this.notes,
       isIncoming: isIncoming ?? this.isIncoming,
       isManual: isManual ?? this.isManual,
-    );
+      answered: answered ?? this.answered,
+    )..id = id;
   }
 
   Map<String, dynamic> toJson() {
@@ -153,6 +163,7 @@ class ActivityLog {
       'notes': notes,
       'isIncoming': isIncoming,
       'isManual': isManual,
+      'answered': answered,
     };
   }
 
@@ -168,6 +179,7 @@ class ActivityLog {
       notes: json['notes'],
       isIncoming: json['isIncoming'] ?? false,
       isManual: json['isManual'] ?? false,
+      answered: json['answered'],
     );
   }
 }

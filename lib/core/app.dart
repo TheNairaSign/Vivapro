@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart' hide ChangeNotifierProvider;
 import 'package:vivapro/core/services/checkup_reminder_service.dart';
+import 'package:vivapro/core/services/important_dates_service.dart';
 import 'package:provider/provider.dart';
 import 'package:vivapro/core/theme/app_theme.dart';
 import 'package:vivapro/features/activity/data/repositories/activity_repository_impl.dart';
@@ -53,6 +54,7 @@ class _LoopState extends ConsumerState<Loop> {
       NotificationHandler(ref).listenToNotifications();
       ref.read(foregroundScheduleMonitorProvider).start();
       ref.read(checkupReminderServiceProvider).start();
+      ref.read(importantDatesServiceProvider).start();
     });
 
     // Asked once onboarding is done (now or on an earlier launch), so new users

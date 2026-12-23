@@ -61,7 +61,7 @@ class _ActivityChartState extends State<ActivityChart> {
     // Single-pass grouping — O(n + m) instead of O(n × m)
     final countMap = <String, int>{};
     for (final log in widget.logs) {
-      if (log.type != ActivityType.call) continue;
+      if (log.type != ActivityType.call || log.isUnanswered) continue;
       final key = isMonthly
           ? '${log.timestamp.year}-${log.timestamp.month}'
           : '${log.timestamp.year}-${log.timestamp.month}-${log.timestamp.day}';

@@ -3,6 +3,28 @@
 import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
 
+/// The app's text field look, also for dropdowns and multi-line notes.
+InputDecoration appInputDecoration(BuildContext context, {String? hintText}) {
+  final theme = Theme.of(context);
+  final tint = theme.brightness == Brightness.dark ? Colors.white : Colors.black;
+  OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(16),
+        borderSide: BorderSide(color: color, width: width),
+      );
+
+  return InputDecoration(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    hintText: hintText,
+    hintStyle: theme.textTheme.bodyMedium?.copyWith(color: Colors.grey.withValues(alpha: 0.6)),
+    enabledBorder: border(tint.withValues(alpha: 0.05), 1),
+    focusedBorder: border(theme.colorScheme.primary.withValues(alpha: 0.5), 1.5),
+    errorBorder: border(Colors.redAccent, 1),
+    focusedErrorBorder: border(Colors.redAccent, 1.5),
+    fillColor: tint.withValues(alpha: 0.03),
+    filled: true,
+  );
+}
+
 class CustomTextfield extends StatefulWidget {
   CustomTextfield({
     super.key,
@@ -46,7 +68,6 @@ class CustomTextfield extends StatefulWidget {
 class _CustomTextfieldState extends State<CustomTextfield> {
   @override
   Widget build(BuildContext context) {
-    final isDarkMode = Theme.of(context).brightness == Brightness.dark;
     return TextFormField(
       controller: widget.controller,
       keyboardType: widget.keyboardType,
@@ -61,10 +82,7 @@ class _CustomTextfieldState extends State<CustomTextfield> {
         color: Theme.of(context).colorScheme.onSurface,
         fontWeight: FontWeight.w500,
       ),
-      decoration: InputDecoration(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        hintText: widget.hintText,
-        hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(color: Colors.grey.withValues(alpha: 0.6)),
+      decoration: appInputDecoration(context, hintText: widget.hintText).copyWith(
         prefixIcon: widget.prefixIcon,
         labelText: widget.label,
         labelStyle: Theme.of(context).textTheme.bodyLarge?.copyWith(),
@@ -84,33 +102,8 @@ class _CustomTextfieldState extends State<CustomTextfield> {
                     ),
                   )
                 : null),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: isDarkMode ? Colors.white.withValues(alpha: 0.05) : Colors.black.withValues(alpha: 0.05),
-            width: 1,
-          ),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide(
-            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
-            width: 1.5,
-          ),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.redAccent, width: 1),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: const BorderSide(color: Colors.redAccent, width: 1.5),
-        ),
         enabled: widget.enabled,
-        fillColor: widget.fillColor ?? (isDarkMode 
-            ? Colors.white.withValues(alpha: 0.03) 
-            : Colors.black.withValues(alpha: 0.03)),
-        filled: true,
+        fillColor: widget.fillColor,
       ),
     );
   }

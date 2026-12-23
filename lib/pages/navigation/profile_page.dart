@@ -1,6 +1,7 @@
 import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vivapro/features/backup/presentation/widgets/backup_settings_section.dart';
 import 'package:vivapro/features/profile/data/user_profile.dart';
 import 'package:vivapro/features/profile/repositories/profile_repository.dart';
 import 'package:vivapro/features/profile/logic/profile_controller.dart';
@@ -73,9 +74,9 @@ class ProfilePage extends ConsumerWidget {
               ),
               const SizedBox(height: 20),
           
-              // Cloud Backup Section
-              // const BackupSettingsSection(),
-              // const SizedBox(height: 20),
+              const BackupSettingsSection(),
+              // Clears the navigation bar, which the page extends under.
+              const SizedBox(height: 100),
             ],
           ),
           loading: () => const Center(child: CircularProgressIndicator()),

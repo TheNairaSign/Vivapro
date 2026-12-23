@@ -62,6 +62,7 @@ class _BackupSettingsSectionState extends ConsumerState<BackupSettingsSection> {
           showFlushbarCustom(context, 'Backup Failed', state.error, color: theme.colorScheme.error);
         } else if (state is RestoreBackupSuccess) {
           showFlushbarCustom(context, 'Restore Success', state.message, color: Colors.blue);
+          _loadBackupSettings();
         } else if (state is RestoreBackupFailure) {
           showFlushbarCustom(context, 'Restore Failed', state.error, color: theme.colorScheme.error);
         }
@@ -84,7 +85,7 @@ class _BackupSettingsSectionState extends ConsumerState<BackupSettingsSection> {
             borderRadius: BorderRadius.circular(24),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.03),
+                color: Colors.black.withValues(alpha: 0.03),
                 blurRadius: 10,
                 offset: const Offset(0, 4),
               ),
@@ -96,30 +97,30 @@ class _BackupSettingsSectionState extends ConsumerState<BackupSettingsSection> {
                 context,
                 icon: EvaIcons.google,
                 title: "Enable Drive Backup",
-                subtitle: "Mirror your local data to Google Drive App Data",
+                subtitle: "Save your favorites and planned calls to your Google Drive",
                 value: isBackupEnabled,
                 onChanged: _toggleBackup,
               ),
               if (isBackupEnabled) ...[
-                const Divider(height: 1),
+                Divider(height: 1, color: theme.colorScheme.onSurface.withValues(alpha: 0.06)),
                 _buildActionTile(
                   context,
                   icon: EvaIcons.syncOutline,
                   title: "Backup Now",
                   subtitle: _lastBackupTime != null 
                       ? "Last backup: ${_formatDate(_lastBackupTime!)}"
-                      : "No backup performed yet",
+                      : "Not backed up yet. Tap to sign in and start",
                   onTap: (context) {
                     context.read<BackupBloc>().add(InitiateBackupEvent());
                   },
                   isDangerous: false,
                 ),
-                const Divider(height: 1),
+                Divider(height: 1, color: theme.colorScheme.onSurface.withValues(alpha: 0.06)),
                 _buildActionTile(
                   context,
                   icon: EvaIcons.downloadOutline,
                   title: "Restore from Drive",
-                  subtitle: "Replace local data with latest cloud backup",
+                  subtitle: "Replace what's on this phone with your backup",
                   onTap: (context) {
                     _showRestoreConfirmDialog(context);
                   },
@@ -144,7 +145,7 @@ class _BackupSettingsSectionState extends ConsumerState<BackupSettingsSection> {
       builder: (dialogContext) => AlertDialog(
         title: const Text("Confirm Restore"),
         content: const Text(
-          "This will clear all local data and replace it with your cloud backup. This action cannot be undone.",
+          "Your favorites and planned calls on this phone will be replaced with the ones in your backup. This can't be undone.",
         ),
         actions: [
           TextButton(
@@ -205,7 +206,9 @@ class _BackupSettingsSectionState extends ConsumerState<BackupSettingsSection> {
       value: value,
       onChanged: onChanged,
       activeThumbColor: theme.colorScheme.primary,
-      inactiveThumbColor: theme.colorScheme.onSurface.withValues(alpha: 0.8),
+      inactiveThumbColor: theme.colorScheme.surface,
+      inactiveTrackColor: theme.colorScheme.onSurface.withValues(alpha: 0.2),
+      trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
     );
   }
 

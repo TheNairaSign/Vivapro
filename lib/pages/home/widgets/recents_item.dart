@@ -18,13 +18,14 @@ class RecentsItem extends StatelessWidget {
     String durationText = '';
 
     if (log.type == ActivityType.call) {
-      if (log.durationSeconds == 0) {
+      if (log.isUnanswered) {
         activityIcon = Icons.call_missed;
         activityColor = Colors.redAccent;
       } else {
         activityIcon = Ionicons.callOutline;
         activityColor = Colors.greenAccent;
-        durationText = ' • ${_formatDuration(log.durationSeconds ?? 0)}';
+        final seconds = log.durationSeconds ?? 0;
+        if (seconds > 0) durationText = ' • ${_formatDuration(seconds)}';
       }
     } else {
       activityIcon = Ionicons.informationCircleOutline;
@@ -72,7 +73,7 @@ class RecentsItem extends StatelessWidget {
               ],
             ),
           ),
-          if (log.type == ActivityType.call && log.durationSeconds == 0)
+          if (log.isUnanswered)
             Padding(
               padding: const EdgeInsets.only(left: 8.0),
               child: Container(

@@ -23,7 +23,7 @@ class _ActivityItemState extends State<ActivityItem> {
 
     final formattedTime = DateFormat('h:mm a').format(date);
 
-    final isMissed = widget.log.type == ActivityType.call && widget.log.durationSeconds == 0;
+    final isMissed = widget.log.isUnanswered;
     final isIncoming = widget.log.type == ActivityType.call && (widget.log.durationSeconds ?? 0) > 0;
     final isOutgoing = widget.log.type == ActivityType.call && (widget.log.durationSeconds ?? 0) > 0;
 
@@ -38,7 +38,7 @@ class _ActivityItemState extends State<ActivityItem> {
 
     if (isMissed) {
       statusColor = isDark ? Colors.red : const Color(0xFFE67E22); // Orange
-      statusText = 'Missed call'; // Or "Missed reminder" for similarity
+      statusText = widget.log.isIncoming ? 'Missed call' : 'No answer';
       overlayIcon = Icons.priority_high;
       overlayBgColor = isDark ? Colors.red.withAlpha(51) : const Color(0xFFFFF8E1); // Light yellow
       overlayIconColor = isDark ? Colors.red : const Color(0xFFE67E22);

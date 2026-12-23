@@ -13,6 +13,7 @@ import 'package:vivapro/features/schedule_call/presentation/bloc/schedule_call_b
 import 'package:vivapro/features/schedule_call/presentation/bloc/schedule_call_event.dart';
 import 'package:vivapro/features/schedule_call/presentation/bloc/schedule_call_state.dart';
 import 'package:vivapro/pages/home/widgets/people_to_call_section.dart';
+import 'package:vivapro/pages/home/widgets/upcoming_dates_section.dart';
 import 'package:vivapro/pages/home/widgets/upcoming_reminders_section.dart';
 import 'package:vivapro/features/call_reminder/presentation/widgets/call_reminder_banner.dart';
 import 'package:vivapro/features/schedule_call/presentation/pages/scheduled_calendar_page.dart';
@@ -189,6 +190,7 @@ class _HomePageState extends ConsumerState<HomePage> {
               // CustomBanner(),
               PeopleToCallSection(),
               InsightsSection(),
+              UpcomingDatesSection(),
               FavoritesSection(),
               UpcomingRemindersSection(),
               SizedBox(height: 50),

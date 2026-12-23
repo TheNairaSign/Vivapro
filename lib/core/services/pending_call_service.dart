@@ -11,6 +11,9 @@ class PendingCallService {
     await prefs.setInt(_pendingCallTimestampKey, DateTime.now().millisecondsSinceEpoch);
     if (activityId != null) {
       await prefs.setInt(_pendingCallActivityIdKey, activityId);
+    } else {
+      // Or an earlier call's id would be paired with this contact.
+      await prefs.remove(_pendingCallActivityIdKey);
     }
   }
 

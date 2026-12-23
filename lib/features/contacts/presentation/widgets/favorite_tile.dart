@@ -1,149 +1,137 @@
+import 'package:eva_icons_flutter/eva_icons_flutter.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:vivapro/core/services/interaction_tracker.dart';
-import 'package:vivapro/core/services/pending_call_service.dart';
-import 'package:vivapro/features/contacts/data/favorite_cache_service.dart';
-import 'package:vivapro/core/enums/call_frequency.dart';
+import 'package:vivapro/components/show_flushbar_custom.dart';
 import 'package:vivapro/core/extensions/capitalization.dart';
+import 'package:vivapro/core/utils/call_modal.dart';
+import 'package:vivapro/core/utils/get_time_ago.dart';
+import 'package:vivapro/features/contacts/data/favorite_cache_service.dart';
 import 'package:vivapro/features/contacts/data/favorite_contact.dart';
 import 'package:vivapro/features/contacts/presentation/widgets/favorite_avatar.dart';
+import 'package:vivapro/features/schedule_call/presentation/pages/schedule_call_page.dart';
+import 'package:vivapro/widgets/app_controls.dart';
 
+/// A favorite on the "Keep in Touch" page, with its main actions.
 class FavoriteTile extends ConsumerWidget {
   final FavoriteContact favoriteContact;
-  final CallFrequency frequency;
   final bool isStarred;
 
-  const FavoriteTile({
-    super.key,
-    required this.favoriteContact,
-    required this.frequency,
-    this.isStarred = false,
-  });
+  const FavoriteTile({super.key, required this.favoriteContact, this.isStarred = false});
 
-  Color? get freqencyColor {
-    return switch (frequency) {
-      CallFrequency.daily => Colors.blue[700],
-      CallFrequency.weekly => Colors.green,
-      CallFrequency.monthly => Colors.purple,
-      CallFrequency.yearly || CallFrequency.custom => Colors.grey,
-    };
+  Future<void> _call(BuildContext context, WidgetRef ref) async {
+    final phones = favoriteContact.contactDetails.phones;
+    if (phones.isEmpty) {
+      showFlushbarCustom(context, 'No phone number', 'Add one to this contact to call them.');
+      return;
+    }
+    await callContact(
+      context: context,
+      ref: ref,
+      phoneNumber: phones.first.number,
+      contactId: favoriteContact.id,
+    );
+  }
+
+  void _remind(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ScheduleCallPage(contact: favoriteContact.contactDetails),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final contact = favoriteContact.contactDetails;
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
+      margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
       ),
-      child: Row(
+      child: Column(
+        spacing: 16,
         children: [
-          FavoriteAvatar(favorite: favoriteContact, radius: 25,),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  contact.displayName ?? 'John Doe',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: -0.2,
-                  ),
+          Row(
+            spacing: 16,
+            children: [
+              FavoriteAvatar(favorite: favoriteContact, radius: 25),
+              Expanded(child: _FavoriteSummary(favoriteContact)),
+              IconButton(
+                tooltip: isStarred ? 'Remove from favorites' : 'Add to favorites',
+                onPressed: () => ref
+                    .read(favoriteCacheServiceProvider)
+                    .toggleFavorite(isStarred, favoriteContact.contactDetails),
+                icon: Icon(
+                  isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
+                  color: Theme.of(context).colorScheme.tertiary,
                 ),
-                const SizedBox(height: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: freqencyColor?.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: freqencyColor?.withValues(alpha: 0.1) ?? Colors.transparent,
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        Icons.repeat_rounded,
-                        size: 12,
-                        color: freqencyColor,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        [
-                          frequency.name.capitalize(),
-                          if (favoriteContact.tag != null) favoriteContact.tag!.name.capitalize(),
-                        ].join(' · '),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: freqencyColor,
-                          fontWeight: FontWeight.w900,
-                          letterSpacing: 0.5,
-                          fontSize: 10
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          IconButton(
-            onPressed: () {
-              ref.read(favoriteCacheServiceProvider).toggleFavorite(isStarred, contact);
-            },
-            style: IconButton.styleFrom(
-              backgroundColor: Colors.amber.withValues(alpha: 0.1),
-            ),
-            icon: Icon(
-              isStarred ? Icons.star_rounded : Icons.star_outline_rounded,
-              color: Colors.amber,
-              size: 24,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Material(
-            color: Theme.of(context).colorScheme.primary,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              onTap: () async {
-                final interactionTracker = ref.read(interactionTrackerProvider);
-                final phoneNumber = contact.phones.isNotEmpty ? contact.phones.first.number : null;
-                
-                if (phoneNumber != null && contact.id != null) {
-                  final activityId = await interactionTracker.recordInteraction(contact.id!);
-                  await PendingCallService().setPendingCall(contact.id!, activityId: activityId);
-                  
-                  final uri = Uri(scheme: 'tel', path: phoneNumber);
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri);
-                  }
-                }
-              },
-              borderRadius: BorderRadius.circular(16),
-              child: const SizedBox(
-                width: 44,
-                height: 44,
-                child: Icon(Icons.phone_rounded, color: Colors.white, size: 20),
               ),
-            ),
+            ],
+          ),
+          Row(
+            spacing: 12,
+            children: [
+              Expanded(
+                child: AppPrimaryButton(
+                  label: 'Call',
+                  icon: EvaIcons.phoneOutline,
+                  height: 44,
+                  onPressed: () => _call(context, ref),
+                ),
+              ),
+              Expanded(
+                child: AppOutlinedButton(
+                  label: 'Remind',
+                  icon: EvaIcons.bellOutline,
+                  height: 44,
+                  onPressed: () => _remind(context),
+                ),
+              ),
+            ],
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Name, then "Daily · Family · Called 5 mins ago".
+class _FavoriteSummary extends StatelessWidget {
+  final FavoriteContact favorite;
+  const _FavoriteSummary(this.favorite);
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final last = favorite.lastInteractionAt;
+    final ago = last == null ? null : formatTimeAgo(last);
+    // Keep "Dec 3" as it is, but not "Just now" or "Yesterday".
+    final calledAt = switch (ago) {
+      'Just now' || 'Yesterday' => ago!.toLowerCase(),
+      _ => ago,
+    };
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 4,
+      children: [
+        Text(
+          favorite.contactDetails.displayName ?? 'Unnamed contact',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.bodyLarge?.copyWith(fontWeight: FontWeight.bold),
+        ),
+        Text(
+          [
+            favorite.callFrequency.name.capitalize(),
+            ?favorite.tag?.name.capitalize(),
+            calledAt == null ? 'Not called yet' : 'Called $calledAt',
+          ].join(' · '),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
+          ),
+        ),
+      ],
     );
   }
 }

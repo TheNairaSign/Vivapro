@@ -48,35 +48,41 @@ const FavoriteContactSchema = CollectionSchema(
       name: r'id',
       type: IsarType.string,
     ),
-    r'inAppUserId': PropertySchema(
+    r'importantDates': PropertySchema(
       id: 6,
+      name: r'importantDates',
+      type: IsarType.objectList,
+      target: r'ImportantDate',
+    ),
+    r'inAppUserId': PropertySchema(
+      id: 7,
       name: r'inAppUserId',
       type: IsarType.string,
     ),
     r'lastInteractionAt': PropertySchema(
-      id: 7,
+      id: 8,
       name: r'lastInteractionAt',
       type: IsarType.dateTime,
     ),
     r'priority': PropertySchema(
-      id: 8,
+      id: 9,
       name: r'priority',
       type: IsarType.string,
       enumMap: _FavoriteContactpriorityEnumValueMap,
     ),
     r'profilePhotoUrl': PropertySchema(
-      id: 9,
+      id: 10,
       name: r'profilePhotoUrl',
       type: IsarType.string,
     ),
     r'tag': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'tag',
       type: IsarType.string,
       enumMap: _FavoriteContacttagEnumValueMap,
     ),
     r'updatedAt': PropertySchema(
-      id: 11,
+      id: 12,
       name: r'updatedAt',
       type: IsarType.dateTime,
     )
@@ -102,7 +108,7 @@ const FavoriteContactSchema = CollectionSchema(
     )
   },
   links: {},
-  embeddedSchemas: {},
+  embeddedSchemas: {r'ImportantDate': ImportantDateSchema},
   getId: _favoriteContactGetId,
   getLinks: _favoriteContactGetLinks,
   attach: _favoriteContactAttach,
@@ -130,6 +136,20 @@ int _favoriteContactEstimateSize(
   }
   bytesCount += 3 + object.contactDetailsJson.length * 3;
   bytesCount += 3 + object.id.length * 3;
+  {
+    final list = object.importantDates;
+    if (list != null) {
+      bytesCount += 3 + list.length * 3;
+      {
+        final offsets = allOffsets[ImportantDate]!;
+        for (var i = 0; i < list.length; i++) {
+          final value = list[i];
+          bytesCount +=
+              ImportantDateSchema.estimateSize(value, offsets, allOffsets);
+        }
+      }
+    }
+  }
   {
     final value = object.inAppUserId;
     if (value != null) {
@@ -164,12 +184,18 @@ void _favoriteContactSerialize(
   writer.writeString(offsets[3], object.contactDetailsJson);
   writer.writeDateTime(offsets[4], object.createdAt);
   writer.writeString(offsets[5], object.id);
-  writer.writeString(offsets[6], object.inAppUserId);
-  writer.writeDateTime(offsets[7], object.lastInteractionAt);
-  writer.writeString(offsets[8], object.priority.name);
-  writer.writeString(offsets[9], object.profilePhotoUrl);
-  writer.writeString(offsets[10], object.tag?.name);
-  writer.writeDateTime(offsets[11], object.updatedAt);
+  writer.writeObjectList<ImportantDate>(
+    offsets[6],
+    allOffsets,
+    ImportantDateSchema.serialize,
+    object.importantDates,
+  );
+  writer.writeString(offsets[7], object.inAppUserId);
+  writer.writeDateTime(offsets[8], object.lastInteractionAt);
+  writer.writeString(offsets[9], object.priority.name);
+  writer.writeString(offsets[10], object.profilePhotoUrl);
+  writer.writeString(offsets[11], object.tag?.name);
+  writer.writeDateTime(offsets[12], object.updatedAt);
 }
 
 FavoriteContact _favoriteContactDeserialize(
@@ -187,15 +213,21 @@ FavoriteContact _favoriteContactDeserialize(
     contactDetailsJson: reader.readString(offsets[3]),
     createdAt: reader.readDateTimeOrNull(offsets[4]),
     id: reader.readString(offsets[5]),
-    inAppUserId: reader.readStringOrNull(offsets[6]),
+    importantDates: reader.readObjectList<ImportantDate>(
+      offsets[6],
+      ImportantDateSchema.deserialize,
+      allOffsets,
+      ImportantDate(),
+    ),
+    inAppUserId: reader.readStringOrNull(offsets[7]),
     isarId: id,
-    lastInteractionAt: reader.readDateTimeOrNull(offsets[7]),
+    lastInteractionAt: reader.readDateTimeOrNull(offsets[8]),
     priority: _FavoriteContactpriorityValueEnumMap[
-            reader.readStringOrNull(offsets[8])] ??
+            reader.readStringOrNull(offsets[9])] ??
         CallPriority.high,
-    profilePhotoUrl: reader.readStringOrNull(offsets[9]),
-    tag: _FavoriteContacttagValueEnumMap[reader.readStringOrNull(offsets[10])],
-    updatedAt: reader.readDateTimeOrNull(offsets[11]),
+    profilePhotoUrl: reader.readStringOrNull(offsets[10]),
+    tag: _FavoriteContacttagValueEnumMap[reader.readStringOrNull(offsets[11])],
+    updatedAt: reader.readDateTimeOrNull(offsets[12]),
   );
   return object;
 }
@@ -222,19 +254,26 @@ P _favoriteContactDeserializeProp<P>(
     case 5:
       return (reader.readString(offset)) as P;
     case 6:
-      return (reader.readStringOrNull(offset)) as P;
+      return (reader.readObjectList<ImportantDate>(
+        offset,
+        ImportantDateSchema.deserialize,
+        allOffsets,
+        ImportantDate(),
+      )) as P;
     case 7:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readStringOrNull(offset)) as P;
     case 8:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 9:
       return (_FavoriteContactpriorityValueEnumMap[
               reader.readStringOrNull(offset)] ??
           CallPriority.high) as P;
-    case 9:
-      return (reader.readStringOrNull(offset)) as P;
     case 10:
+      return (reader.readStringOrNull(offset)) as P;
+    case 11:
       return (_FavoriteContacttagValueEnumMap[reader.readStringOrNull(offset)])
           as P;
-    case 11:
+    case 12:
       return (reader.readDateTimeOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1282,6 +1321,113 @@ extension FavoriteContactQueryFilter
   }
 
   QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesIsNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNull(
+        property: r'importantDates',
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesIsNotNull() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(const FilterCondition.isNotNull(
+        property: r'importantDates',
+      ));
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesLengthEqualTo(int length) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'importantDates',
+        length,
+        true,
+        length,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesIsEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'importantDates',
+        0,
+        true,
+        0,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesIsNotEmpty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'importantDates',
+        0,
+        false,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesLengthLessThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'importantDates',
+        0,
+        true,
+        length,
+        include,
+      );
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesLengthGreaterThan(
+    int length, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'importantDates',
+        length,
+        include,
+        999999,
+        true,
+      );
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesLengthBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.listLength(
+        r'importantDates',
+        lower,
+        includeLower,
+        upper,
+        includeUpper,
+      );
+    });
+  }
+
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
       inAppUserIdIsNull() {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(const FilterCondition.isNull(
@@ -2085,7 +2231,14 @@ extension FavoriteContactQueryFilter
 }
 
 extension FavoriteContactQueryObject
-    on QueryBuilder<FavoriteContact, FavoriteContact, QFilterCondition> {}
+    on QueryBuilder<FavoriteContact, FavoriteContact, QFilterCondition> {
+  QueryBuilder<FavoriteContact, FavoriteContact, QAfterFilterCondition>
+      importantDatesElement(FilterQuery<ImportantDate> q) {
+    return QueryBuilder.apply(this, (query) {
+      return query.object(q, r'importantDates');
+    });
+  }
+}
 
 extension FavoriteContactQueryLinks
     on QueryBuilder<FavoriteContact, FavoriteContact, QFilterCondition> {}
@@ -2517,6 +2670,13 @@ extension FavoriteContactQueryProperty
   QueryBuilder<FavoriteContact, String, QQueryOperations> idProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'id');
+    });
+  }
+
+  QueryBuilder<FavoriteContact, List<ImportantDate>?, QQueryOperations>
+      importantDatesProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'importantDates');
     });
   }
 

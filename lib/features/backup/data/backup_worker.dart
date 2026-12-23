@@ -15,6 +15,9 @@ class BackupWorker {
 
   BackupWorker(this._googleDriveService, this._backupService, this._notificationService);
 
+  static const _driveFailure =
+      Failure("Couldn't reach Google Drive. Check your connection and try again.");
+
   /// Manual backup ("Backup Now"): may show the Google sign-in sheet.
   Future<Either<Failure, String>> backupAll() async {
     try {
@@ -23,43 +26,57 @@ class BackupWorker {
       return right('Backup successful');
     } on DriveNotSignedInException {
       return left(Failure('Sign in to Google to back up your data'));
+    } on NothingToBackUpException {
+      return left(Failure('Add a favorite or plan a call first'));
     } catch (e) {
       developer.log('Backup failed: $e', name: 'BackupWorker');
-      return left(Failure(e.toString()));
+      return left(_driveFailure);
     }
   }
 
   /// Automatic backup when the app goes to the background.
   ///
-  /// Returns `right(null)` when it was skipped (backup disabled, or no Google
-  /// account signed in silently) so nothing is reported to the user.
+  /// Returns `right(null)` when it was skipped (backup disabled, nothing to
+  /// save, or no Google account signed in silently) so nothing is reported to
+  /// the user. Also skipped until this phone has been backed up or restored by
+  /// hand: a new phone must not replace the old one's backup by itself.
   Future<Either<Failure, String?>> autoBackup() async {
     if (!await _backupService.isBackupEnabled()) return right(null);
+    if (await _backupService.getLastBackupTime() == null) return right(null);
     try {
       await _googleDriveService.backup(interactive: false);
       await _backupService.setLastBackupTime(DateTime.now());
       return right('Backup successful');
     } on DriveNotSignedInException {
       return right(null);
+    } on NothingToBackUpException {
+      return right(null);
     } catch (e) {
       developer.log('Automatic backup failed: $e', name: 'BackupWorker');
-      return left(Failure(e.toString()));
+      return left(_driveFailure);
     }
   }
 
   Future<Either<Failure, String>> restoreAll() async {
     try {
-      final schedules = await _googleDriveService.restore();
+      final (:removed, :restored) = await _googleDriveService.restore();
+      for (final call in removed) {
+        await _notificationService.cancelNotification(call.id.hashCode);
+      }
       // Restored schedules have no reminders booked on this device yet.
-      for (final call in schedules) {
+      for (final call in restored) {
         await _notificationService.scheduleCallNotification(call);
       }
+      // This phone now matches the backup, so automatic backups may continue.
+      await _backupService.setLastBackupTime(DateTime.now());
       return right('Restore successful');
     } on DriveNotSignedInException {
       return left(Failure('Sign in to Google to restore your data'));
+    } on NoBackupFoundException {
+      return left(Failure('This Google account has no Loop backup'));
     } catch (e) {
       developer.log('Restore failed: $e', name: 'BackupWorker');
-      return left(Failure(e.toString()));
+      return left(_driveFailure);
     }
   }
 }

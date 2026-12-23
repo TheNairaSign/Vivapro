@@ -13,6 +13,12 @@ class DriveNotSignedInException implements Exception {
   String toString() => 'Not signed in to Google Drive';
 }
 
+/// Thrown instead of replacing the Drive copy with an empty one.
+class NothingToBackUpException implements Exception {}
+
+/// Thrown when the Google account has no backup to restore.
+class NoBackupFoundException implements Exception {}
+
 class GoogleDriveBackupService {
   final GoogleSignIn _googleSignIn = GoogleSignIn(
     scopes: [drive.DriveApi.driveAppdataScope],
@@ -41,11 +47,12 @@ class GoogleDriveBackupService {
   }
 
   Future<void> backup({bool interactive = true}) async {
-    final driveApi = await _driveApi(interactive: interactive);
-
     // 1. Collect data
     final favorites = await isar.favoriteContacts.where().findAll();
     final schedules = await isar.scheduleCalls.where().findAll();
+    if (favorites.isEmpty && schedules.isEmpty) throw NothingToBackUpException();
+
+    final driveApi = await _driveApi(interactive: interactive);
 
     final backupData = {
       'version': 1,
@@ -92,9 +99,9 @@ class GoogleDriveBackupService {
     }
   }
 
-  /// Replaces local favorites and schedules with the Drive backup and returns
-  /// the restored schedules (so callers can re-book their reminders).
-  Future<List<ScheduleCall>> restore() async {
+  /// Replaces local favorites and schedules with the Drive backup. Returns the
+  /// schedules before and after, so callers can swap their reminders.
+  Future<({List<ScheduleCall> removed, List<ScheduleCall> restored})> restore() async {
     final driveApi = await _driveApi(interactive: true);
 
     final fileList = await driveApi.files.list(
@@ -103,7 +110,7 @@ class GoogleDriveBackupService {
     );
 
     if (fileList.files == null || fileList.files!.isEmpty) {
-      throw Exception('No backup found');
+      throw NoBackupFoundException();
     }
 
     final fileId = fileList.files!.first.id!;
@@ -129,6 +136,7 @@ class GoogleDriveBackupService {
     final schedules = schedulesJson.map((s) => ScheduleCall.fromJson(s)).toList();
 
     // 4. Rehydrate Local DB
+    final removed = await isar.scheduleCalls.where().findAll();
     await isar.writeTxn(() async {
       await isar.favoriteContacts.clear();
       await isar.scheduleCalls.clear();
@@ -136,6 +144,6 @@ class GoogleDriveBackupService {
       await isar.scheduleCalls.putAll(schedules);
     });
 
-    return schedules;
+    return (removed: removed, restored: schedules);
   }
 }

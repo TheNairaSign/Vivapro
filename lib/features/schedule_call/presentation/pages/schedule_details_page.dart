@@ -224,7 +224,7 @@ class ScheduleDetailsPage extends ConsumerWidget {
                                 : null;
                             
                   if (phoneNumber != null && scheduleCall.contact.id != null) {
-                    await interactionTracker.recordInteraction(scheduleCall.contact.id!);
+                    await interactionTracker.recordOutgoingCall(scheduleCall.contact.id!);
                     final uri = Uri(scheme: 'tel', path: phoneNumber);
                     if (await canLaunchUrl(uri)) {
                       await launchUrl(uri);
