@@ -62,7 +62,7 @@ class ReachMarkPainter extends CustomPainter {
   final Color color;
   const ReachMarkPainter({required this.color});
 
-  /// Side of the square the mark is centered in.
+  /// Side of the square the mark is designed in.
   static const designSize = 1024.0;
 
   static const _r = ReachLetterR(
@@ -76,8 +76,10 @@ class ReachMarkPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(size.shortestSide / designSize);
-    canvas.translate(139, -102);
-    canvas.scale(1.24);
+    // Set a little right of and below true center: the heavy stem is on the
+    // left, so centering the outline makes the letter look off to that side.
+    canvas.translate(215, -10);
+    canvas.scale(1.1);
     _r.paint(canvas, color);
     canvas.restore();
   }

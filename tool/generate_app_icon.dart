@@ -46,7 +46,7 @@ void main() {
       _mark(c);
     });
     await _save('background', _background);
-    // Android masks adaptive icons to the middle ~61%; 0.72 keeps the mark inside.
-    await _save('foreground', (c) => _mark(c, scale: 0.72));
+    // Android masks adaptive icons to the middle ~61%; 0.8 keeps the mark inside.
+    await _save('foreground', (c) => _mark(c, scale: 0.8));
   });
 }
