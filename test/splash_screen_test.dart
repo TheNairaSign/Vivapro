@@ -15,11 +15,11 @@ void main() {
   testWidgets('shows the first screen after the animation', (tester) async {
     await tester.pumpWidget(app(const Text('home')));
     await tester.pump(const Duration(milliseconds: 800));
-    expect(find.text('Loop'), findsOneWidget);
+    expect(find.bySemanticsLabel('Reach'), findsOneWidget);
     expect(find.text('home'), findsNothing);
 
     await tester.pumpAndSettle();
-    expect(find.text('Loop'), findsNothing);
+    expect(find.bySemanticsLabel('Reach'), findsNothing);
     expect(find.text('home'), findsOneWidget);
   });
 
@@ -27,7 +27,7 @@ void main() {
     await tester.pumpWidget(app(null));
     await tester.pump(const Duration(seconds: 5));
     await tester.pump(const Duration(seconds: 1));
-    expect(find.text('Loop'), findsOneWidget);
+    expect(find.bySemanticsLabel('Reach'), findsOneWidget);
 
     await tester.pumpWidget(app(const Text('home')));
     await tester.pumpAndSettle();
@@ -41,7 +41,7 @@ void main() {
     await tester.pump();
     expect(find.text('home'), findsOneWidget);
     expect(find.text('onboarding'), findsNothing);
-    expect(find.text('Loop'), findsNothing);
+    expect(find.bySemanticsLabel('Reach'), findsNothing);
   });
 
   testWidgets('shortens the splash with reduced motion', (tester) async {

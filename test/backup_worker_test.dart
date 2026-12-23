@@ -87,7 +87,7 @@ void main() {
     drive.error = NothingToBackUpException();
     expect(error(await worker.backupAll()), contains('Add a favorite'));
     drive.error = NoBackupFoundException();
-    expect(error(await worker.restoreAll()), contains('no Loop backup'));
+    expect(error(await worker.restoreAll()), contains('no Reach backup'));
     drive.error = Exception('PlatformException(...)');
     expect(error(await worker.backupAll()), isNot(contains('Exception')));
     expect(await BackupService().getLastBackupTime(), isNull);

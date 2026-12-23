@@ -17,7 +17,7 @@ class NotificationService {
   NotificationService._internal();
 
   /// Single-subscription on purpose: it buffers actions until its one
-  /// listener ([NotificationHandler], started post-frame in `Loop`) subscribes,
+  /// listener ([NotificationHandler], started post-frame in `ReachApp`) subscribes,
   /// so a tap that cold-starts the app isn't dropped, and it can't be handled
   /// twice by competing listeners.
   final StreamController<ReceivedAction> _actionStreamController = StreamController<ReceivedAction>();

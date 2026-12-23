@@ -21,7 +21,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     ),
     OnboardingSlide(
       title: 'Pick your days',
-      description: 'Decide when to check in with each person. Loop reminds you that morning.',
+      description: 'Decide when to check in with each person. Reach reminds you that morning.',
       illustration: CheckupIllustration(),
     ),
     OnboardingSlide(

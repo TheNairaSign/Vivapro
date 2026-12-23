@@ -57,7 +57,7 @@ class HomeHelpModal extends StatelessWidget {
                     ),
                     const SizedBox(width: 14),
                     Text(
-                      'How to use Loop',
+                      'How to use Reach',
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.bold,
                         letterSpacing: -0.5,

@@ -107,7 +107,7 @@ class _NavigationPageState extends ConsumerState<NavigationPage> {
               showFlushbarCustom(
                 context, 
                 'Permission Denied', 
-                'Loop needs contact access to schedule calls correctly.',
+                'Reach needs contact access to schedule calls correctly.',
                 color: Colors.orange,
               );
             }

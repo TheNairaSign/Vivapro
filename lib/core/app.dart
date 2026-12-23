@@ -33,14 +33,14 @@ import 'package:vivapro/features/events/presentation/bloc/calendar_event_bloc.da
 import 'package:vivapro/pages/onboarding/start_page.dart';
 
 
-class Loop extends ConsumerStatefulWidget {
-  const Loop({super.key});
+class ReachApp extends ConsumerStatefulWidget {
+  const ReachApp({super.key});
 
   @override
-  ConsumerState<Loop> createState() => _LoopState();
+  ConsumerState<ReachApp> createState() => _ReachAppState();
 }
 
-class _LoopState extends ConsumerState<Loop> {
+class _ReachAppState extends ConsumerState<ReachApp> {
 
   final routeObserver = RouteObserver<ModalRoute<void>>();
 
@@ -95,7 +95,7 @@ class _LoopState extends ConsumerState<Loop> {
                 child: MaterialApp(
                   navigatorObservers: [routeObserver],
                   navigatorKey: navigatorKey,
-                  title: 'Loop',
+                  title: 'Reach',
                   debugShowCheckedModeBanner: false,
                   theme: AppTheme.lightTheme,
                   darkTheme: AppTheme.darkTheme,

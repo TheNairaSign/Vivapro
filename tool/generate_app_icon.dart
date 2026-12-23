@@ -1,11 +1,11 @@
-// Renders the app icon source images from LoopMarkPainter. Run with:
+// Renders the app icon source images from ReachMarkPainter. Run with:
 //   flutter test tool/generate_app_icon.dart && dart run flutter_launcher_icons
 import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vivapro/widgets/loop_mark.dart';
+import 'package:vivapro/widgets/reach_mark.dart';
 
 const _size = Size.square(1024);
 
@@ -16,18 +16,17 @@ void _background(Canvas canvas) {
       ..shader = const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [LoopBrand.violet, LoopBrand.indigo],
+        colors: [ReachBrand.violet, ReachBrand.indigo],
       ).createShader(Offset.zero & _size),
   );
 }
 
 void _mark(Canvas canvas, {double scale = 1}) {
   canvas.save();
-  // Scale about the mark's own center (517, 504), placed mid-canvas.
   canvas.translate(512, 512);
   canvas.scale(scale);
-  canvas.translate(-517, -504);
-  const LoopMarkPainter(color: Colors.white).paint(canvas, _size);
+  canvas.translate(-512, -512);
+  const ReachMarkPainter(color: Colors.white).paint(canvas, _size);
   canvas.restore();
 }
 
@@ -47,7 +46,7 @@ void main() {
       _mark(c);
     });
     await _save('background', _background);
-    // Android masks adaptive icons to the middle ~61%; 0.8 keeps the mark inside.
-    await _save('foreground', (c) => _mark(c, scale: 0.8));
+    // Android masks adaptive icons to the middle ~61%; 0.72 keeps the mark inside.
+    await _save('foreground', (c) => _mark(c, scale: 0.72));
   });
 }

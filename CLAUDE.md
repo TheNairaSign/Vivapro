@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Flutter app, package name `vivapro`, app-facing name **"Loop"** (see `MaterialApp.title` and the root widget `Loop` in [lib/core/app.dart](lib/core/app.dart)). It helps users maintain relationships with favorited contacts via reminders, relationship-health scoring, and insights.
+Flutter app, package name `vivapro`, app-facing name **"Reach"**, tagline "Stay close to who matters" (formerly "Loop"; see `MaterialApp.title` and the root widget `ReachApp` in [lib/core/app.dart](lib/core/app.dart)). It helps users maintain relationships with favorited contacts via reminders, relationship-health scoring, and insights.
 
 ## Commands
 
@@ -73,9 +73,9 @@ Pipeline: **Isar (`FavoriteContact`) → `RelationshipStateEngine` → `InsightG
 
 ### Launch: splash, onboarding and app icon
 
-`MaterialApp.home` is always `SplashScreen(child: ...)`, where the child follows `onboardingProvider` (null while loading, then `StartPage` or `NavigationPage`). Finishing onboarding changes that state, which swaps the screen underneath; don't navigate to home yourself. `StartPage` opens looking identical to the splash's last frame (both use `LoopLockup`), and the native launch screens (iOS storyboard, Android `launch_background.xml` and `values-v31`) use the same violet, so change these together. Notification permission is requested from `Loop.initState` once onboarding is complete, not in `bootstrap()`.
+`MaterialApp.home` is always `SplashScreen(child: ...)`, where the child follows `onboardingProvider` (null while loading, then `StartPage` or `NavigationPage`). Finishing onboarding changes that state, which swaps the screen underneath; don't navigate to home yourself. `StartPage` opens looking identical to the splash's last frame (both use `ReachWordmark`), and the native launch screens (iOS storyboard, Android `launch_background.xml` and `values-v31`) use the same violet, so change these together. Notification permission is requested from `ReachApp.initState` once onboarding is complete, not in `bootstrap()`.
 
-The logo is drawn in code by `LoopMarkPainter` ([lib/widgets/loop_mark.dart](lib/widgets/loop_mark.dart)). After changing it, regenerate the icons:
+The logo is drawn in code: the icon's r by `ReachMarkPainter` ([lib/widgets/reach_mark.dart](lib/widgets/reach_mark.dart)), the animated name by `ReachWordmark` ([lib/widgets/reach_wordmark.dart](lib/widgets/reach_wordmark.dart)); both share `ReachLetterR`. After changing it, regenerate the icons:
 
 ```bash
 flutter test tool/generate_app_icon.dart
@@ -84,9 +84,9 @@ dart run flutter_launcher_icons
 
 ### Notifications & scheduling
 
-`NotificationService` (awesome_notifications-backed) is initialized in [lib/core/bootstrap.dart](lib/core/bootstrap.dart) before `runApp`. Its `onActionReceived` stream is single-subscription (it buffers taps that arrive before anyone listens, e.g. on cold start) and its only listener is `NotificationHandler` — don't add a second one. `NotificationHandler` and `foregroundScheduleMonitorProvider` are started post-frame in `Loop.initState` to route notification taps (call now / remind later) and watch for due schedules while the app is foregrounded. Scheduling a call flows through `ScheduleCallManager` (`dom/`), which persists via `ScheduleCacheService` and books the reminder via `NotificationService` in the same call — keep those two in sync when editing either.
+`NotificationService` (awesome_notifications-backed) is initialized in [lib/core/bootstrap.dart](lib/core/bootstrap.dart) before `runApp`. Its `onActionReceived` stream is single-subscription (it buffers taps that arrive before anyone listens, e.g. on cold start) and its only listener is `NotificationHandler` — don't add a second one. `NotificationHandler` and `foregroundScheduleMonitorProvider` are started post-frame in `ReachApp.initState` to route notification taps (call now / remind later) and watch for due schedules while the app is foregrounded. Scheduling a call flows through `ScheduleCallManager` (`dom/`), which persists via `ScheduleCacheService` and books the reminder via `NotificationService` in the same call — keep those two in sync when editing either.
 
-`CheckupReminderService` ([lib/core/services/checkup_reminder_service.dart](lib/core/services/checkup_reminder_service.dart), started in `Loop.initState`) watches favorites and books one repeating 9:00 notification per check-up weekday / month day (grouping every contact due that day) for weekly/monthly/custom contacts. It rebooks only when a schedule-relevant field changes, so recording a call doesn't touch notifications. Grouping by day caps these at 38 — keep it that way: iOS allows only 64 pending local notifications in total.
+`CheckupReminderService` ([lib/core/services/checkup_reminder_service.dart](lib/core/services/checkup_reminder_service.dart), started in `ReachApp.initState`) watches favorites and books one repeating 9:00 notification per check-up weekday / month day (grouping every contact due that day) for weekly/monthly/custom contacts. It rebooks only when a schedule-relevant field changes, so recording a call doesn't touch notifications. Grouping by day caps these at 38 — keep it that way: iOS allows only 64 pending local notifications in total.
 
 `ImportantDatesService` ([lib/core/services/important_dates_service.dart](lib/core/services/important_dates_service.dart)) books the nearest 10 birthday/date reminders (`FavoriteContact.importantDates`) and re-books on favorites changes and app resume. It also imports dates from the phone's contacts for favorites where `importantDates` is null; an empty list means the user removed them, so keep the two distinct. The in-app calendar shows the same dates through `datesOn`; they are computed, never stored as `CalendarEvent`s.
 

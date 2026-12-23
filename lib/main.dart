@@ -31,7 +31,7 @@ void main(List<String> args) async {
   runApp(
     ProviderScope(
       overrides: [ isarProvider.overrideWith((ref) => isar) ],
-      child: const Loop(),
+      child: const ReachApp(),
     ),
   );
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Must match LoopBrand.violet in lib/widgets/loop_mark.dart -->
+    <!-- Must match ReachBrand.violet in lib/widgets/reach_mark.dart -->
     <color name="splash_background">#8B5CF6</color>
 </resources>

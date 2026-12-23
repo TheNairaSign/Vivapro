@@ -73,7 +73,7 @@ class BackupWorker {
     } on DriveNotSignedInException {
       return left(Failure('Sign in to Google to restore your data'));
     } on NoBackupFoundException {
-      return left(Failure('This Google account has no Loop backup'));
+      return left(Failure('This Google account has no Reach backup'));
     } catch (e) {
       developer.log('Restore failed: $e', name: 'BackupWorker');
       return left(_driveFailure);

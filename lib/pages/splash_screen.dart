@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:vivapro/widgets/loop_lockup.dart';
-import 'package:vivapro/widgets/loop_mark.dart';
+import 'package:vivapro/widgets/reach_wordmark.dart';
+import 'package:vivapro/widgets/reach_mark.dart';
 
 /// Plays the opening animation, then fades to [child].
 ///
@@ -19,7 +19,7 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderStateMixin {
   late final _controller = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1600),
+    duration: const Duration(milliseconds: 2000),
   );
   bool _started = false;
   bool _finished = false;
@@ -77,19 +77,11 @@ class _SplashContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The stroke draws first, then the name rises in; the rest is a short hold.
-    final draw = animation.drive(
-      CurveTween(curve: const Interval(0, 0.56, curve: Curves.easeInOutCubic)),
-    );
-    final name = animation.drive(
-      CurveTween(curve: const Interval(0.5, 0.78, curve: Curves.easeOutCubic)),
-    );
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(statusBarColor: Colors.transparent),
       child: Scaffold(
-        backgroundColor: LoopBrand.violet,
-        body: Center(child: LoopLockup(draw: draw, name: name)),
+        backgroundColor: ReachBrand.violet,
+        body: Center(child: ReachWordmark(animation: animation)),
       ),
     );
   }
